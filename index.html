@@ -119,7 +119,7 @@
       <!-- 3Dペイン -->
       <div id="pane3d" class="flex-1 relative h-full bg-sky-100 border-l border-slate-300 overflow-hidden">
         <div id="badge3d" class="absolute top-2.5 left-2.5 bg-slate-900/75 text-white px-2.5 py-1 rounded-full text-[11px] font-semibold pointer-events-none z-10">
-          3Dプレビュー（家具ドラッグ移動 / 空間ドラッグ回転）
+          3Dスタジオ（クリックで選択ハイライト / ドラッグ移動 / 空間ドラッグ回転）
         </div>
         <canvas id="canvas3d"></canvas>
 
@@ -189,7 +189,7 @@
 
   <script>
     // =========================================================================
-    // 基本定数 ＆ ユーティリティ（alert不使用）
+    // 基本定数 ＆ ユーティリティ
     // =========================================================================
     const DEG2RAD = Math.PI / 180;
     const RAD2DEG = 180 / Math.PI;
@@ -232,7 +232,7 @@
     }
 
     // =========================================================================
-    // カタログ定義（部屋・一軒家外構・建具・階段・キッチン・Yogibo・家具・雑貨）
+    // カタログ定義（扉・家具の寸法を実寸モジュールに適正化）
     // =========================================================================
     const ROOM_TYPES = {
       oak:      { name: '洋室・LDK(オーク)', color: '#e9cfa8', enclosed: true, pattern: 'wood' },
@@ -259,68 +259,69 @@
       { id: 'decor',   label: '🌿 家電・雑貨' }
     ];
 
-    // rot=0 のとき +Z（2D画面の下方向）が正面
+    // 回転規約: rot=0 は南(+Y/+Z)が正面、rot=90 は西(-X)、rot=180 は北(-Y/-Z)、rot=270 は東(+X)が正面
     const ITEM_CATALOG = {
-      door_in:      { cat: 'doors', name: '室内開き戸', icon: '🚪', w: 80, d: 18, h: 205, color: '#9a6b44', kind: 'door', wallMount: true },
-      door_slide:   { cat: 'doors', name: '室内引き戸', icon: '🥅', w: 160, d: 18, h: 205, color: '#b0845c', kind: 'slide_door', wallMount: true },
+      door_in:      { cat: 'doors', name: '室内開き戸(78cm)', icon: '🚪', w: 78, d: 16, h: 205, color: '#9a6b44', kind: 'door', wallMount: true },
+      door_slide:   { cat: 'doors', name: '室内片引き戸(82cm)', icon: '🥅', w: 82, d: 16, h: 205, color: '#b0845c', kind: 'slide_door', wallMount: true },
+      door_slide_w: { cat: 'doors', name: '2枚引き違い戸', icon: '🥅', w: 156, d: 16, h: 205, color: '#b0845c', kind: 'slide_door', wallMount: true },
       door_ent:     { cat: 'doors', name: '玄関ドア', icon: '🚪', w: 92, d: 20, h: 215, color: '#334155', kind: 'ent_door', wallMount: true },
       win_large:    { cat: 'doors', name: '掃き出し大窓', icon: '🪟', w: 180, d: 18, h: 200, elev: 5, color: '#64748b', kind: 'window', wallMount: true },
       win_mid:      { cat: 'doors', name: '腰高窓', icon: '🪟', w: 130, d: 18, h: 110, elev: 90, color: '#64748b', kind: 'window', wallMount: true },
       win_shoji:    { cat: 'doors', name: '和風障子窓', icon: '🏮', w: 160, d: 18, h: 140, elev: 65, color: '#d6c7b2', kind: 'shoji', wallMount: true },
-      stairs_str:   { cat: 'doors', name: '直階段(2階へ)', icon: '🪜', w: 92, d: 260, h: 250, color: '#d4a373', kind: 'stairs_str' },
-      stairs_u:     { cat: 'doors', name: '折返しU字階段', icon: '🪜', w: 180, d: 210, h: 250, color: '#d4a373', kind: 'stairs_u' },
+      stairs_str:   { cat: 'doors', name: '直階段(2階へ)', icon: '🪜', w: 90, d: 215, h: 250, color: '#d4a373', kind: 'stairs_str' },
+      stairs_u:     { cat: 'doors', name: '折返しU字階段', icon: '🪜', w: 175, d: 200, h: 250, color: '#d4a373', kind: 'stairs_u' },
 
       kit_compact:  { cat: 'kitchen', name: '単身ミニキッチン', icon: '🍳', w: 150, d: 60, h: 85, color: '#e2e8f0', kind: 'kit_std' },
-      kit_wall:     { cat: 'kitchen', name: '普通の壁付キッチン', icon: '🍳', w: 210, d: 65, h: 85, color: '#cbd5e1', kind: 'kit_std' },
-      kit_system:   { cat: 'kitchen', name: '対面システムキッチン', icon: '🍽️', w: 240, d: 90, h: 86, color: '#d6b892', kind: 'kit_sys' },
-      kit_island:   { cat: 'kitchen', name: '大型アイランドキッチン', icon: '✨', w: 255, d: 100, h: 86, color: '#334155', kind: 'kit_island' },
+      kit_wall:     { cat: 'kitchen', name: '壁付けキッチン', icon: '🍳', w: 200, d: 65, h: 85, color: '#cbd5e1', kind: 'kit_std' },
+      kit_system:   { cat: 'kitchen', name: '対面システムキッチン', icon: '🍽️', w: 230, d: 90, h: 86, color: '#d6b892', kind: 'kit_sys' },
+      kit_island:   { cat: 'kitchen', name: '大型アイランドキッチン', icon: '✨', w: 240, d: 96, h: 86, color: '#334155', kind: 'kit_island' },
       cupboard:     { cat: 'kitchen', name: '背面カップボード棚', icon: '🗄️', w: 160, d: 45, h: 190, color: '#f1f5f9', kind: 'cupboard' },
       fridge_lg:    { cat: 'kitchen', name: '大型冷蔵庫', icon: '🧊', w: 68, d: 70, h: 182, color: '#e2e8f0', kind: 'fridge' },
-      fridge_sm:    { cat: 'kitchen', name: '単身冷蔵庫', icon: '🧊', w: 52, d: 58, h: 128, color: '#475569', kind: 'fridge' },
-      unit_bath:    { cat: 'kitchen', name: 'ユニットバス浴槽', icon: '🛁', w: 160, d: 80, h: 58, color: '#f8fafc', kind: 'bath' },
-      vanity:       { cat: 'kitchen', name: '独立洗面化粧台', icon: '🪞', w: 80, d: 55, h: 185, color: '#f8fafc', kind: 'vanity' },
-      washer:       { cat: 'kitchen', name: 'ドラム式洗濯機', icon: '🧺', w: 64, d: 68, h: 102, color: '#f1f5f9', kind: 'washer' },
-      toilet:       { cat: 'kitchen', name: 'タンクレストイレ', icon: '🚽', w: 45, d: 72, h: 76, color: '#ffffff', kind: 'toilet' },
+      fridge_sm:    { cat: 'kitchen', name: '単身冷蔵庫', icon: '🧊', w: 54, d: 58, h: 128, color: '#475569', kind: 'fridge' },
+      unit_bath:    { cat: 'kitchen', name: 'ユニットバス浴槽', icon: '🛁', w: 165, d: 80, h: 58, color: '#f8fafc', kind: 'bath' },
+      vanity:       { cat: 'kitchen', name: '独立洗面化粧台', icon: '🪞', w: 85, d: 54, h: 185, color: '#f8fafc', kind: 'vanity' },
+      washer:       { cat: 'kitchen', name: 'ドラム式洗濯機', icon: '🧺', w: 64, d: 66, h: 102, color: '#f1f5f9', kind: 'washer' },
+      toilet:       { cat: 'kitchen', name: 'タンクレストイレ', icon: '🚽', w: 44, d: 70, h: 76, color: '#ffffff', kind: 'toilet' },
 
-      yogibo_max:   { cat: 'sofa', name: 'ビーズクッション(大)', icon: '💧', w: 72, d: 88, h: 118, color: '#1d4ed8', kind: 'yogibo_lg' },
-      yogibo_mini:  { cat: 'sofa', name: 'ビーズクッション(小)', icon: '🫘', w: 62, d: 62, h: 68, color: '#10b981', kind: 'yogibo_sm' },
-      sofa_2p:      { cat: 'sofa', name: '2人掛けソファ', icon: '🛋️', w: 155, d: 82, h: 78, color: '#475569', kind: 'sofa' },
-      sofa_3p:      { cat: 'sofa', name: '3人掛けソファ', icon: '🛋️', w: 205, d: 88, h: 80, color: '#d6cfc2', kind: 'sofa' },
-      sofa_l:       { cat: 'sofa', name: 'L字カウチソファ', icon: '🛋️', w: 235, d: 155, h: 80, color: '#94a3b8', kind: 'sofa_l' },
-      chair_game:   { cat: 'sofa', name: 'ワーク/ゲーミング椅子', icon: '💺', w: 64, d: 64, h: 112, color: '#1e293b', kind: 'chair' },
+      yogibo_max:   { cat: 'sofa', name: 'ビーズクッション(大)', icon: '💧', w: 70, d: 85, h: 115, color: '#1d4ed8', kind: 'yogibo_lg' },
+      yogibo_mini:  { cat: 'sofa', name: 'ビーズクッション(小)', icon: '🫘', w: 60, d: 60, h: 65, color: '#10b981', kind: 'yogibo_sm' },
+      sofa_2p:      { cat: 'sofa', name: '2人掛けソファ', icon: '🛋️', w: 160, d: 82, h: 78, color: '#475569', kind: 'sofa' },
+      sofa_3p:      { cat: 'sofa', name: '3人掛けソファ', icon: '🛋️', w: 195, d: 86, h: 80, color: '#d6cfc2', kind: 'sofa' },
+      sofa_l:       { cat: 'sofa', name: 'L字カウチソファ', icon: '🛋️', w: 220, d: 138, h: 80, color: '#94a3b8', kind: 'sofa_l' },
+      chair_game:   { cat: 'sofa', name: 'ワーク/ゲーミング椅子', icon: '💺', w: 62, d: 62, h: 112, color: '#1e293b', kind: 'chair' },
       chair_dining: { cat: 'sofa', name: 'ダイニングチェア', icon: '🪑', w: 46, d: 50, h: 80, color: '#b0845c', kind: 'chair' },
       zabuton:      { cat: 'sofa', name: '和室座布団クッション', icon: '🟫', w: 56, d: 56, h: 10, color: '#7c9070', kind: 'rug_rect', isRug: true },
 
-      dining_4p:    { cat: 'furn', name: '4人掛ダイニングセット', icon: '🍽️', w: 150, d: 135, h: 74, color: '#c89d70', kind: 'dining_set' },
-      cafe_round:   { cat: 'furn', name: '丸カフェテーブルセット', icon: '☕', w: 135, d: 95, h: 72, color: '#dcb88e', kind: 'cafe_set' },
-      low_table:    { cat: 'furn', name: '木製ローテーブル', icon: '🪵', w: 110, d: 58, h: 38, color: '#9a6b44', kind: 'table' },
-      low_oval:     { cat: 'furn', name: '北欧オーバル卓', icon: '🥚', w: 105, d: 60, h: 38, color: '#d4a373', kind: 'table_oval' },
+      dining_4p:    { cat: 'furn', name: '4人掛ダイニングセット', icon: '🍽️', w: 145, d: 125, h: 74, color: '#c89d70', kind: 'dining_set' },
+      cafe_round:   { cat: 'furn', name: '丸カフェテーブルセット', icon: '☕', w: 125, d: 85, h: 72, color: '#dcb88e', kind: 'cafe_set' },
+      low_table:    { cat: 'furn', name: '木製ローテーブル', icon: '🪵', w: 105, d: 56, h: 38, color: '#9a6b44', kind: 'table' },
+      low_oval:     { cat: 'furn', name: '北欧オーバル卓', icon: '🥚', w: 105, d: 58, h: 38, color: '#d4a373', kind: 'table_oval' },
       kotatsu:      { cat: 'furn', name: '和モダン座卓', icon: '🍵', w: 115, d: 80, h: 36, color: '#6f4e37', kind: 'table' },
-      desk_l:       { cat: 'furn', name: 'L字PCデスク', icon: '🖥️', w: 150, d: 120, h: 73, color: '#1e293b', kind: 'desk_l' },
-      desk_work:    { cat: 'furn', name: '木製ワーク/学習机', icon: '📚', w: 115, d: 60, h: 73, color: '#d4a373', kind: 'table' },
-      bed_single:   { cat: 'furn', name: 'シングルベッド', icon: '🛏️', w: 104, d: 204, h: 52, color: '#64748b', kind: 'bed' },
-      bed_double:   { cat: 'furn', name: 'ダブルベッド', icon: '🛏️', w: 148, d: 206, h: 54, color: '#cbd5e1', kind: 'bed' },
+      desk_l:       { cat: 'furn', name: 'L字PCデスク', icon: '🖥️', w: 145, d: 115, h: 73, color: '#1e293b', kind: 'desk_l' },
+      desk_work:    { cat: 'furn', name: '木製ワーク/学習机', icon: '📚', w: 120, d: 60, h: 73, color: '#d4a373', kind: 'table' },
+      bed_single:   { cat: 'furn', name: 'シングルベッド', icon: '🛏️', w: 108, d: 204, h: 52, color: '#64748b', kind: 'bed' },
+      bed_double:   { cat: 'furn', name: 'ダブルベッド', icon: '🛏️', w: 152, d: 206, h: 54, color: '#cbd5e1', kind: 'bed' },
       tv_board:     { cat: 'furn', name: 'テレビ台＆大型TV', icon: '📺', w: 165, d: 42, h: 118, color: '#78553a', kind: 'tv' },
-      bookshelf:    { cat: 'furn', name: '本棚・オープンシェルフ', icon: '📕', w: 90, d: 35, h: 175, color: '#b0845c', kind: 'shelf' },
+      bookshelf:    { cat: 'furn', name: '本棚・オープンシェルフ', icon: '📕', w: 95, d: 35, h: 175, color: '#b0845c', kind: 'shelf' },
       shoebox:      { cat: 'furn', name: 'シューズボックス', icon: '👟', w: 90, d: 38, h: 105, color: '#9a6b44', kind: 'cupboard' },
 
-      pc_dual:      { cat: 'decor', name: 'デュアルモニターPC', icon: '🖥️', w: 95, d: 32, h: 42, elev: 73, color: '#0f172a', kind: 'pc', isSmall: true },
-      coffee_set:   { cat: 'decor', name: 'コーヒーメーカー雑貨', icon: '☕', w: 48, d: 32, h: 32, elev: 86, color: '#334155', kind: 'coffee', isSmall: true },
-      plant_lg:     { cat: 'decor', name: '大型観葉モンステラ', icon: '🌿', w: 62, d: 62, h: 145, color: '#15803d', kind: 'plant' },
-      plant_sm:     { cat: 'decor', name: '鉢植えパキラ', icon: '🪴', w: 42, d: 42, h: 85, color: '#22c55e', kind: 'plant' },
-      lamp_floor:   { cat: 'decor', name: 'フロアスタンド照明', icon: '💡', w: 42, d: 42, h: 162, color: '#f59e0b', kind: 'lamp' },
-      guitar:       { cat: 'decor', name: 'アコギ＆スタンド', icon: '🎸', w: 46, d: 42, h: 105, color: '#b45309', kind: 'guitar', isSmall: true },
-      mirror_stand: { cat: 'decor', name: '全身姿見ミラー', icon: '🪞', w: 48, d: 35, h: 160, color: '#cbd5e1', kind: 'mirror', isSmall: true },
-      wall_art:     { cat: 'decor', name: '壁掛アートポスター', icon: '🖼️', w: 95, d: 6, h: 65, elev: 130, color: '#f59e0b', kind: 'art', isSmall: true },
+      pc_dual:      { cat: 'decor', name: 'デュアルモニターPC', icon: '🖥️', w: 92, d: 30, h: 42, elev: 73, color: '#0f172a', kind: 'pc', isSmall: true },
+      coffee_set:   { cat: 'decor', name: 'コーヒーメーカー雑貨', icon: '☕', w: 46, d: 30, h: 32, elev: 86, color: '#334155', kind: 'coffee', isSmall: true },
+      plant_lg:     { cat: 'decor', name: '大型観葉モンステラ', icon: '🌿', w: 58, d: 58, h: 145, color: '#15803d', kind: 'plant' },
+      plant_sm:     { cat: 'decor', name: '鉢植えパキラ', icon: '🪴', w: 40, d: 40, h: 85, color: '#22c55e', kind: 'plant' },
+      lamp_floor:   { cat: 'decor', name: 'フロアスタンド照明', icon: '💡', w: 40, d: 40, h: 162, color: '#f59e0b', kind: 'lamp' },
+      guitar:       { cat: 'decor', name: 'アコギ＆スタンド', icon: '🎸', w: 44, d: 40, h: 105, color: '#b45309', kind: 'guitar', isSmall: true },
+      mirror_stand: { cat: 'decor', name: '全身姿見ミラー', icon: '🪞', w: 48, d: 34, h: 160, color: '#cbd5e1', kind: 'mirror', isSmall: true },
+      wall_art:     { cat: 'decor', name: '壁掛アートポスター', icon: '🖼️', w: 95, d: 6, h: 65, elev: 135, color: '#f59e0b', kind: 'art', isSmall: true },
       air_purifier: { cat: 'decor', name: '空気清浄機', icon: '🍃', w: 38, d: 28, h: 64, color: '#f8fafc', kind: 'washer', isSmall: true },
-      rug_round:    { cat: 'decor', name: '円形北欧ラグ', icon: '⚪', w: 175, d: 175, h: 2, color: '#e7e5e4', kind: 'rug_round', isRug: true },
-      rug_rect:     { cat: 'decor', name: 'リビングラグマット', icon: '⬜', w: 200, d: 145, h: 2, color: '#cbd5e1', kind: 'rug_rect', isRug: true },
-      kids_mat:     { cat: 'decor', name: 'キッズプレイマット', icon: '🧸', w: 165, d: 145, h: 3, color: '#fde68a', kind: 'kids_mat', isRug: true },
+      rug_round:    { cat: 'decor', name: '円形北欧ラグ', icon: '⚪', w: 165, d: 165, h: 2, color: '#e7e5e4', kind: 'rug_round', isRug: true },
+      rug_rect:     { cat: 'decor', name: 'リビングラグマット', icon: '⬜', w: 195, d: 145, h: 2, color: '#cbd5e1', kind: 'rug_rect', isRug: true },
+      kids_mat:     { cat: 'decor', name: 'キッズプレイマット', icon: '🧸', w: 95, d: 115, h: 3, color: '#fde68a', kind: 'kids_mat', isRug: true },
       toy_rack:     { cat: 'decor', name: 'おもちゃ絵本収納棚', icon: '🎨', w: 88, d: 34, h: 82, color: '#f59e0b', kind: 'shelf' },
       car_suv:      { cat: 'decor', name: '乗用車(ファミリーSUV)', icon: '🚙', w: 185, d: 440, h: 168, color: '#f8fafc', kind: 'car' },
-      tree_yard:    { cat: 'decor', name: '庭木・シンボルツリー', icon: '🌳', w: 130, d: 130, h: 280, color: '#16a34a', kind: 'tree' },
-      garden_set:   { cat: 'decor', name: 'ガーデンテーブルセット', icon: '⛱️', w: 145, d: 145, h: 210, color: '#e2e8f0', kind: 'garden_set' },
-      fence_wood:   { cat: 'decor', name: '外構ウッドフェンス', icon: '🚧', w: 200, d: 12, h: 115, color: '#9a6b44', kind: 'fence' }
+      tree_yard:    { cat: 'decor', name: '庭木・シンボルツリー', icon: '🌳', w: 125, d: 125, h: 280, color: '#16a34a', kind: 'tree' },
+      garden_set:   { cat: 'decor', name: 'ガーデンテーブルセット', icon: '⛱️', w: 135, d: 135, h: 210, color: '#e2e8f0', kind: 'garden_set' },
+      fence_wood:   { cat: 'decor', name: '外構ウッドフェンス', icon: '🚧', w: 220, d: 12, h: 115, color: '#9a6b44', kind: 'fence' }
     };
 
     const SWATCH_COLORS = [
@@ -331,244 +332,262 @@
     ];
 
     // =========================================================================
-    // 隙間ゼロ・建築モジュール整合の4種サンプル間取りプリセット
+    // 動線・通路余白(80〜120cm+)・扉クリアランスを徹底検証した4種プリセット
     // =========================================================================
     const PRESETS = {
+      // ① 男性の一人暮らし (ゆとり1LDK: 900×630 + バルコニー)
       single_man: {
         wallHeight: 250,
         rooms: [
-          { id: 'r1', type: 'hall',   name: '玄関・廊下', x: 0,   y: 0,   w: 260, h: 130, openEdges: { s: true } },
-          { id: 'r2', type: 'tile',   name: 'トイレ',     x: 0,   y: 130, w: 130, h: 100 },
-          { id: 'r3', type: 'hall',   name: '廊下',       x: 130, y: 130, w: 130, h: 100, openEdges: { n: true } },
-          { id: 'r4', type: 'tile',   name: '洗面脱衣室', x: 260, y: 0,   w: 160, h: 230 },
-          { id: 'r5', type: 'bath_fl',name: 'バスルーム', x: 420, y: 0,   w: 170, h: 230 },
-          { id: 'r6', type: 'closet', name: 'WIC収納',    x: 590, y: 0,   w: 170, h: 230 },
-          { id: 'r7', type: 'walnut', name: 'LDK (10.5畳)',x: 0,  y: 230, w: 480, h: 320 },
-          { id: 'r8', type: 'walnut', name: '寝室・書斎', x: 480, y: 230, w: 280, h: 320 },
-          { id: 'r9', type: 'balcony',name: 'バルコニー', x: 0,   y: 550, w: 760, h: 105 }
+          { id: 'r1', type: 'hall',    name: '玄関',           x: 0,   y: 0,   w: 180, h: 250 },
+          { id: 'r2', type: 'tile',    name: 'トイレ',         x: 180, y: 0,   w: 140, h: 125 },
+          { id: 'r3', type: 'hall',    name: '廊下ホール',     x: 180, y: 125, w: 140, h: 125, openEdges: { w: true } },
+          { id: 'r4', type: 'tile',    name: '洗面脱衣室',     x: 320, y: 0,   w: 195, h: 250 },
+          { id: 'r5', type: 'bath_fl', name: 'バスルーム',     x: 515, y: 0,   w: 185, h: 250 },
+          { id: 'r6', type: 'closet',  name: 'WIC収納',        x: 700, y: 0,   w: 200, h: 250 },
+          { id: 'r7', type: 'walnut',  name: 'LDK (12.5畳)',   x: 0,   y: 250, w: 560, h: 380 },
+          { id: 'r8', type: 'walnut',  name: '寝室・書斎(6.5畳)', x: 560, y: 250, w: 340, h: 380 },
+          { id: 'r9', type: 'balcony', name: 'バルコニー',     x: 0,   y: 630, w: 900, h: 115 }
         ],
         items: [
-          { type: 'door_ent',    x: 85,  y: 0,   rot: 0 },
-          { type: 'shoebox',     x: 195, y: 24,  rot: 0, color: '#334155' },
-          { type: 'door_in',     x: 130, y: 180, rot: 90 },
-          { type: 'toilet',      x: 45,  y: 180, rot: 90 },
-          { type: 'door_slide',  x: 260, y: 75,  rot: 90, w: 85 },
-          { type: 'vanity',      x: 335, y: 32,  rot: 0 },
-          { type: 'washer',      x: 335, y: 185, rot: 180, color: '#475569' },
-          { type: 'door_in',     x: 420, y: 120, rot: 90 },
-          { type: 'unit_bath',   x: 505, y: 55,  rot: 0 },
-          { type: 'door_in',     x: 195, y: 230, rot: 0 },
-          { type: 'door_slide',  x: 480, y: 410, rot: 90, w: 150 },
-          { type: 'door_in',     x: 675, y: 230, rot: 180 },
-          { type: 'win_large',   x: 220, y: 550, rot: 180, w: 200 },
-          { type: 'win_large',   x: 620, y: 550, rot: 180, w: 170 },
-          { type: 'kit_wall',    x: 350, y: 266, rot: 0, color: '#334155' },
-          { type: 'fridge_sm',   x: 215, y: 265, rot: 0, color: '#1e293b' },
-          { type: 'rug_rect',    x: 200, y: 420, rot: 0, color: '#475569' },
-          { type: 'tv_board',    x: 30,  y: 415, rot: 90, color: '#3b2818' },
-          { type: 'low_table',   x: 175, y: 415, rot: 90, color: '#3b2818' },
-          { type: 'sofa_2p',     x: 310, y: 415, rot: 270, color: '#1e293b' },
-          { type: 'yogibo_max',  x: 155, y: 505, rot: 145, color: '#1e3a8a' },
-          { type: 'guitar',      x: 52,  y: 285, rot: 35 },
-          { type: 'lamp_floor',  x: 45,  y: 510, rot: 0 },
-          { type: 'plant_lg',    x: 435, y: 505, rot: 0 },
-          { type: 'bed_single',  x: 650, y: 345, rot: 270, w: 120, color: '#334155' },
-          { type: 'desk_l',      x: 565, y: 480, rot: 180, color: '#0f172a' },
-          { type: 'pc_dual',     x: 575, y: 518, rot: 180, elev: 73 },
-          { type: 'chair_game',  x: 585, y: 435, rot: 0, color: '#dc2626' },
-          { type: 'mirror_stand',x: 725, y: 485, rot: 240 }
+          // 建具（扉の開閉先に家具ゼロ）
+          { type: 'door_ent',     x: 95,  y: 0,   rot: 0 },
+          { type: 'shoebox',      x: 22,  y: 125, rot: 270, color: '#334155' },
+          { type: 'door_in',      x: 250, y: 125, rot: 0,   w: 74 },
+          { type: 'toilet',       x: 250, y: 42,  rot: 0 },
+          { type: 'door_slide',   x: 320, y: 185, rot: 90,  w: 82 },
+          { type: 'vanity',       x: 388, y: 32,  rot: 0 },
+          { type: 'washer',       x: 468, y: 38,  rot: 0,   color: '#475569' },
+          { type: 'door_slide',   x: 515, y: 180, rot: 90,  w: 78 },
+          { type: 'unit_bath',    x: 608, y: 52,  rot: 0 },
+          { type: 'door_in',      x: 105, y: 250, rot: 0,   w: 78 },
+          { type: 'door_slide_w', x: 560, y: 345, rot: 90,  w: 150 },
+          { type: 'door_slide',   x: 765, y: 250, rot: 180, w: 82 },
+          { type: 'bookshelf',    x: 800, y: 24,  rot: 0,   w: 150, color: '#475569' },
+          { type: 'win_large',    x: 245, y: 630, rot: 180, w: 210 },
+          { type: 'win_large',    x: 755, y: 630, rot: 180, w: 175 },
+          // LDK（通路幅95cm以上、TVとソファ正対）
+          { type: 'fridge_sm',    x: 280, y: 284, rot: 0,   color: '#1e293b' },
+          { type: 'kit_wall',     x: 425, y: 286, rot: 0,   w: 200, color: '#334155' },
+          { type: 'tv_board',     x: 28,  y: 490, rot: 270, color: '#3b2818' },
+          { type: 'rug_rect',     x: 225, y: 490, rot: 90,  color: '#475569' },
+          { type: 'low_table',    x: 195, y: 490, rot: 90,  color: '#3b2818' },
+          { type: 'sofa_2p',      x: 325, y: 490, rot: 90,  color: '#1e293b' },
+          { type: 'yogibo_max',   x: 465, y: 535, rot: 135, color: '#1e3a8a' },
+          { type: 'lamp_floor',   x: 42,  y: 375, rot: 0 },
+          { type: 'guitar',       x: 42,  y: 595, rot: 230 },
+          { type: 'plant_lg',     x: 515, y: 585, rot: 0 },
+          // 寝室・ワークスペース（ベッド横128cm通路）
+          { type: 'bed_single',   x: 790, y: 405, rot: 90,  w: 115, color: '#334155' },
+          { type: 'desk_work',    x: 596, y: 535, rot: 90,  w: 120, color: '#0f172a' },
+          { type: 'pc_dual',      x: 586, y: 535, rot: 270, elev: 73 },
+          { type: 'chair_game',   x: 652, y: 535, rot: 90,  color: '#dc2626' },
+          { type: 'mirror_stand', x: 868, y: 535, rot: 90 }
         ],
         camSlots: [
-          { pos: [380, 620, 980], target: [380, 70, 320], fov: 46 },
-          { pos: [430, 155, 510], target: [80, 95, 395],  fov: 56 },
-          { pos: [715, 165, 290], target: [565, 85, 485], fov: 54 },
-          { pos: [-160, 460, 780], target: [380, 80, 340], fov: 45 },
-          { pos: [920, 480, 780], target: [420, 80, 340], fov: 45 }
+          { pos: [450, 720, 1120], target: [450, 70, 360], fov: 46 },
+          { pos: [490, 160, 560],  target: [80, 95, 470],  fov: 55 },
+          { pos: [840, 165, 320],  target: [610, 85, 510], fov: 55 },
+          { pos: [-180, 520, 880], target: [450, 80, 360], fov: 45 },
+          { pos: [1060, 520, 880], target: [460, 80, 360], fov: 45 }
         ]
       },
 
+      // ② 20代カップル二人暮らし (広々1LDK: 1020×660 + バルコニー)
       couple_20s: {
         wallHeight: 250,
         rooms: [
-          { id: 'r1', type: 'hall',   name: '玄関',       x: 0,   y: 0,   w: 150, h: 210 },
-          { id: 'r2', type: 'tile',   name: 'トイレ',     x: 150, y: 0,   w: 120, h: 130 },
-          { id: 'r3', type: 'hall',   name: '廊下',       x: 150, y: 130, w: 120, h: 80,  openEdges: { w: true } },
-          { id: 'r4', type: 'tile',   name: '洗面ランドリー',x: 270, y: 0, w: 180, h: 210 },
-          { id: 'r5', type: 'bath_fl',name: '浴室',       x: 450, y: 0,   w: 180, h: 210 },
-          { id: 'r6', type: 'closet', name: 'WIC',        x: 630, y: 0,   w: 190, h: 210 },
-          { id: 'r7', type: 'oak',    name: 'LDK (13畳)', x: 0,   y: 210, w: 540, h: 360 },
-          { id: 'r8', type: 'carpet', name: 'ベッドルーム',x: 540, y: 210, w: 280, h: 360 },
-          { id: 'r9', type: 'balcony',name: 'ワイドバルコニー',x: 0, y: 570, w: 820, h: 110 }
+          { id: 'r1', type: 'hall',    name: '玄関',           x: 0,   y: 0,   w: 175, h: 240 },
+          { id: 'r2', type: 'tile',    name: 'トイレ',         x: 175, y: 0,   w: 140, h: 130 },
+          { id: 'r3', type: 'hall',    name: '廊下',           x: 175, y: 130, w: 140, h: 110, openEdges: { w: true } },
+          { id: 'r4', type: 'tile',    name: '洗面ランドリー', x: 315, y: 0,   w: 230, h: 240 },
+          { id: 'r5', type: 'bath_fl', name: '浴室',           x: 545, y: 0,   w: 210, h: 240 },
+          { id: 'r6', type: 'closet',  name: 'WIC収納',        x: 755, y: 0,   w: 265, h: 240 },
+          { id: 'r7', type: 'oak',     name: 'LDK (15.5畳)',   x: 0,   y: 240, w: 680, h: 420 },
+          { id: 'r8', type: 'carpet',  name: 'ベッドルーム(7.5畳)', x: 680, y: 240, w: 340, h: 420 },
+          { id: 'r9', type: 'balcony', name: 'ワイドバルコニー', x: 0,  y: 660, w: 1020, h: 120 }
         ],
         items: [
-          { type: 'door_ent',    x: 75,  y: 0,   rot: 0 },
-          { type: 'shoebox',     x: 24,  y: 110, rot: 90, color: '#d4a373' },
-          { type: 'door_in',     x: 210, y: 130, rot: 180 },
-          { type: 'toilet',      x: 210, y: 48,  rot: 0 },
-          { type: 'door_slide',  x: 270, y: 165, rot: 90, w: 80 },
-          { type: 'vanity',      x: 330, y: 32,  rot: 0 },
-          { type: 'washer',      x: 405, y: 36,  rot: 0 },
-          { type: 'door_in',     x: 450, y: 115, rot: 90 },
-          { type: 'unit_bath',   x: 540, y: 55,  rot: 0 },
-          { type: 'door_in',     x: 205, y: 210, rot: 0 },
-          { type: 'door_slide',  x: 540, y: 410, rot: 90, w: 160 },
-          { type: 'door_in',     x: 725, y: 210, rot: 180 },
-          { type: 'win_large',   x: 185, y: 570, rot: 180, w: 210 },
-          { type: 'win_large',   x: 430, y: 570, rot: 180, w: 160 },
-          { type: 'win_large',   x: 685, y: 570, rot: 180, w: 180 },
-          { type: 'cupboard',    x: 375, y: 236, rot: 0, color: '#f8fafc' },
-          { type: 'coffee_set',  x: 385, y: 238, rot: 0, elev: 92 },
-          { type: 'fridge_lg',   x: 495, y: 248, rot: 0, color: '#f8fafc' },
-          { type: 'kit_system',  x: 405, y: 345, rot: 0, color: '#e9cfa8' },
-          { type: 'cafe_round',  x: 405, y: 480, rot: 0, color: '#d4a373' },
-          { type: 'rug_round',   x: 175, y: 415, rot: 0, color: '#f5f5f4' },
-          { type: 'tv_board',    x: 32,  y: 405, rot: 90, color: '#c89d70' },
-          { type: 'low_oval',    x: 155, y: 405, rot: 90 },
-          { type: 'sofa_3p',     x: 265, y: 405, rot: 270, w: 190, color: '#d6cfc2' },
-          { type: 'yogibo_mini', x: 145, y: 505, rot: 150, color: '#10b981' },
-          { type: 'plant_lg',    x: 55,  y: 265, rot: 0 },
-          { type: 'wall_art',    x: 10,  y: 405, rot: 90, elev: 140 },
-          { type: 'lamp_floor',  x: 55,  y: 525, rot: 0 },
-          { type: 'bed_double',  x: 705, y: 365, rot: 270, color: '#e2e8f0' },
-          { type: 'plant_sm',    x: 780, y: 520, rot: 0 },
-          { type: 'mirror_stand',x: 585, y: 255, rot: 35 }
+          { type: 'door_ent',     x: 90,  y: 0,   rot: 0 },
+          { type: 'shoebox',      x: 24,  y: 125, rot: 270, color: '#d4a373' },
+          { type: 'door_in',      x: 245, y: 130, rot: 0,   w: 75 },
+          { type: 'toilet',       x: 245, y: 42,  rot: 0 },
+          { type: 'door_slide',   x: 315, y: 185, rot: 90,  w: 82 },
+          { type: 'vanity',       x: 390, y: 32,  rot: 0 },
+          { type: 'washer',       x: 485, y: 38,  rot: 0 },
+          { type: 'door_slide',   x: 545, y: 175, rot: 90,  w: 78 },
+          { type: 'unit_bath',    x: 650, y: 52,  rot: 0 },
+          { type: 'door_in',      x: 240, y: 240, rot: 0,   w: 78 },
+          { type: 'door_slide_w', x: 680, y: 345, rot: 90,  w: 150 },
+          { type: 'door_slide',   x: 885, y: 240, rot: 180, w: 84 },
+          { type: 'bookshelf',    x: 890, y: 24,  rot: 0,   w: 160, color: '#c89d70' },
+          { type: 'win_large',    x: 185, y: 660, rot: 180, w: 210 },
+          { type: 'win_large',    x: 515, y: 660, rot: 180, w: 190 },
+          { type: 'win_large',    x: 850, y: 660, rot: 180, w: 190 },
+          // キッチン＆カフェダイニング（ソファ背面との間に90cmの中央通路）
+          { type: 'cupboard',     x: 475, y: 266, rot: 0,   color: '#f8fafc' },
+          { type: 'fridge_lg',    x: 605, y: 278, rot: 0,   color: '#f8fafc' },
+          { type: 'kit_system',   x: 515, y: 425, rot: 0,   color: '#e9cfa8' },
+          { type: 'coffee_set',   x: 445, y: 445, rot: 0,   elev: 86 },
+          { type: 'cafe_round',   x: 515, y: 565, rot: 0,   color: '#d4a373' },
+          // リビング（TVボード東向き ⇔ ソファ西向き）
+          { type: 'tv_board',     x: 28,  y: 495, rot: 270, color: '#c89d70' },
+          { type: 'wall_art',     x: 8,   y: 495, rot: 270, elev: 145 },
+          { type: 'rug_round',    x: 170, y: 495, rot: 0,   color: '#f5f5f4' },
+          { type: 'low_oval',     x: 160, y: 495, rot: 90 },
+          { type: 'sofa_3p',      x: 268, y: 495, rot: 90,  w: 190, color: '#d6cfc2' },
+          { type: 'yogibo_mini',  x: 165, y: 605, rot: 160, color: '#10b981' },
+          { type: 'plant_lg',     x: 48,  y: 345, rot: 0 },
+          { type: 'lamp_floor',   x: 48,  y: 615, rot: 0 },
+          // ベッドルーム（ベッド周囲105〜155cmのゆとり）
+          { type: 'bed_double',   x: 905, y: 475, rot: 90,  color: '#e2e8f0' },
+          { type: 'mirror_stand', x: 725, y: 275, rot: 330 },
+          { type: 'plant_sm',     x: 975, y: 610, rot: 0 }
         ],
         camSlots: [
-          { pos: [410, 680, 1060], target: [410, 70, 330], fov: 46 },
-          { pos: [460, 155, 530],  target: [120, 95, 380], fov: 55 },
-          { pos: [140, 160, 520],  target: [415, 100, 320], fov: 54 },
-          { pos: [570, 165, 530],  target: [720, 85, 355], fov: 55 },
-          { pos: [-180, 500, 850], target: [410, 80, 340], fov: 45 }
+          { pos: [510, 780, 1220], target: [510, 70, 380], fov: 46 },
+          { pos: [580, 160, 600],  target: [120, 95, 480], fov: 55 },
+          { pos: [180, 165, 590],  target: [520, 100, 410], fov: 54 },
+          { pos: [710, 165, 590],  target: [910, 85, 465], fov: 55 },
+          { pos: [-200, 560, 960], target: [510, 80, 380], fov: 45 }
         ]
       },
 
+      // ③ 30代夫婦＋お子様1人 (ゆとり2LDK: 1120×680 + バルコニー)
       family_30s: {
         wallHeight: 250,
         rooms: [
-          { id: 'r1', type: 'oak',    name: '子ども部屋(5.2畳)', x: 0,   y: 0,   w: 280, h: 240 },
-          { id: 'r2', type: 'hall',   name: '玄関・廊下',       x: 280, y: 0,   w: 160, h: 240 },
-          { id: 'r3', type: 'tile',   name: 'トイレ',           x: 440, y: 0,   w: 115, h: 145 },
-          { id: 'r4', type: 'hall',   name: 'ホール',           x: 440, y: 145, w: 115, h: 95, openEdges: { w: true } },
-          { id: 'r5', type: 'tile',   name: '洗面脱衣室',       x: 555, y: 0,   w: 195, h: 240 },
-          { id: 'r6', type: 'bath_fl',name: '1616浴室',         x: 750, y: 0,   w: 210, h: 240 },
-          { id: 'r7', type: 'oak',    name: 'ファミリーLDK(16畳)', x: 0, y: 240, w: 660, h: 380 },
-          { id: 'r8', type: 'carpet', name: '主寝室(6.8畳)',     x: 660, y: 240, w: 300, h: 380 },
-          { id: 'r9', type: 'balcony',name: '南向きバルコニー',   x: 0, y: 620, w: 960, h: 115 }
+          { id: 'r1', type: 'oak',     name: '子ども部屋(6畳)',     x: 0,   y: 0,   w: 320, h: 260 },
+          { id: 'r2', type: 'hall',    name: '玄関・廊下',          x: 320, y: 0,   w: 180, h: 260 },
+          { id: 'r3', type: 'tile',    name: 'トイレ',              x: 500, y: 0,   w: 140, h: 145 },
+          { id: 'r4', type: 'hall',    name: 'ホール',              x: 500, y: 145, w: 140, h: 115, openEdges: { w: true } },
+          { id: 'r5', type: 'tile',    name: '洗面脱衣室',          x: 640, y: 0,   w: 230, h: 260 },
+          { id: 'r6', type: 'bath_fl', name: '1620浴室',            x: 870, y: 0,   w: 250, h: 260 },
+          { id: 'r7', type: 'oak',     name: 'ファミリーLDK(18畳)', x: 0,   y: 260, w: 760, h: 420 },
+          { id: 'r8', type: 'carpet',  name: '主寝室(7.5畳)',       x: 760, y: 260, w: 360, h: 420 },
+          { id: 'r9', type: 'balcony', name: '南向きバルコニー',    x: 0,   y: 680, w: 1120, h: 120 }
         ],
         items: [
-          { type: 'door_ent',    x: 360, y: 0,   rot: 0 },
-          { type: 'shoebox',     x: 304, y: 85,  rot: 90 },
-          { type: 'door_in',     x: 280, y: 175, rot: 270 },
-          { type: 'win_mid',     x: 140, y: 0,   rot: 0 },
-          { type: 'door_in',     x: 495, y: 145, rot: 180 },
-          { type: 'toilet',      x: 495, y: 50,  rot: 0 },
-          { type: 'door_slide',  x: 555, y: 190, rot: 90, w: 85 },
-          { type: 'vanity',      x: 635, y: 34,  rot: 0, w: 95 },
-          { type: 'washer',      x: 710, y: 40,  rot: 0 },
-          { type: 'door_in',     x: 750, y: 130, rot: 90 },
-          { type: 'unit_bath',   x: 855, y: 60,  rot: 0, w: 175 },
-          { type: 'door_in',     x: 365, y: 240, rot: 0 },
-          { type: 'door_slide',  x: 660, y: 450, rot: 90, w: 160 },
-          { type: 'win_large',   x: 190, y: 620, rot: 180, w: 220 },
-          { type: 'win_large',   x: 490, y: 620, rot: 180, w: 210 },
-          { type: 'win_large',   x: 810, y: 620, rot: 180, w: 190 },
-          { type: 'bed_single',  x: 65,  y: 115, rot: 0, color: '#38bdf8' },
-          { type: 'desk_work',   x: 205, y: 42,  rot: 0 },
-          { type: 'chair_dining',x: 205, y: 95,  rot: 180, color: '#0ea5e9' },
-          { type: 'bookshelf',   x: 252, y: 120, rot: 270 },
-          { type: 'cupboard',    x: 495, y: 266, rot: 0, w: 175 },
-          { type: 'fridge_lg',   x: 618, y: 275, rot: 0 },
-          { type: 'kit_island',  x: 505, y: 375, rot: 0, color: '#475569' },
-          { type: 'dining_4p',   x: 505, y: 525, rot: 0 },
-          { type: 'tv_board',    x: 220, y: 268, rot: 0, w: 180 },
-          { type: 'rug_rect',    x: 220, y: 435, rot: 0, w: 220, d: 160 },
-          { type: 'low_oval',    x: 220, y: 410, rot: 0 },
-          { type: 'sofa_l',      x: 225, y: 520, rot: 180, color: '#94a3b8' },
-          { type: 'kids_mat',    x: 92,  y: 520, rot: 0, w: 150, d: 140 },
-          { type: 'toy_rack',    x: 26,  y: 510, rot: 90 },
-          { type: 'yogibo_max',  x: 65,  y: 345, rot: 45, color: '#f59e0b' },
-          { type: 'yogibo_mini', x: 125, y: 325, rot: 20, color: '#ec4899' },
-          { type: 'air_purifier',x: 340, y: 270, rot: 0 },
-          { type: 'plant_lg',    x: 620, y: 575, rot: 0 },
-          { type: 'bed_double',  x: 840, y: 390, rot: 270, w: 160, color: '#cbd5e1' },
-          { type: 'bookshelf',   x: 785, y: 265, rot: 0, w: 120, color: '#9a6b44' }
+          { type: 'door_ent',     x: 410, y: 0,   rot: 0 },
+          { type: 'shoebox',      x: 344, y: 110, rot: 270 },
+          { type: 'door_in',      x: 320, y: 200, rot: 90,  w: 76 },
+          { type: 'win_mid',      x: 160, y: 0,   rot: 0 },
+          { type: 'door_in',      x: 570, y: 145, rot: 0,   w: 75 },
+          { type: 'toilet',       x: 570, y: 45,  rot: 0 },
+          { type: 'door_slide',   x: 640, y: 200, rot: 90,  w: 82 },
+          { type: 'vanity',       x: 715, y: 32,  rot: 0,   w: 95 },
+          { type: 'washer',       x: 810, y: 38,  rot: 0 },
+          { type: 'door_slide',   x: 870, y: 195, rot: 90,  w: 80 },
+          { type: 'unit_bath',    x: 995, y: 55,  rot: 0,   w: 180 },
+          { type: 'door_in',      x: 410, y: 260, rot: 0,   w: 80 },
+          { type: 'door_slide_w', x: 760, y: 360, rot: 90,  w: 150 },
+          { type: 'win_large',    x: 225, y: 680, rot: 180, w: 220 },
+          { type: 'win_large',    x: 590, y: 680, rot: 180, w: 210 },
+          { type: 'win_large',    x: 940, y: 680, rot: 180, w: 200 },
+          // 子ども部屋（入口の開閉スペース完全確保）
+          { type: 'bed_single',   x: 62,  y: 115, rot: 0,   color: '#38bdf8' },
+          { type: 'desk_work',    x: 245, y: 38,  rot: 180 },
+          { type: 'chair_dining', x: 245, y: 92,  rot: 0,   color: '#0ea5e9' },
+          { type: 'bookshelf',    x: 155, y: 240, rot: 180, w: 90 },
+          // LDKキッチン＆ダイニング（中央に幅125cmの縦断通路）
+          { type: 'cupboard',     x: 560, y: 286, rot: 0,   w: 170 },
+          { type: 'fridge_lg',    x: 695, y: 298, rot: 0 },
+          { type: 'kit_island',   x: 590, y: 448, rot: 0,   color: '#475569' },
+          { type: 'dining_4p',    x: 590, y: 588, rot: 0 },
+          // LDKリビング＆キッズスペース（重なりゼロ）
+          { type: 'tv_board',     x: 230, y: 286, rot: 0,   w: 180 },
+          { type: 'air_purifier', x: 345, y: 282, rot: 0 },
+          { type: 'rug_rect',     x: 230, y: 425, rot: 0,   w: 205, d: 140 },
+          { type: 'low_oval',     x: 230, y: 405, rot: 0 },
+          { type: 'sofa_l',       x: 230, y: 520, rot: 180, color: '#94a3b8' },
+          { type: 'toy_rack',     x: 24,  y: 375, rot: 270 },
+          { type: 'kids_mat',     x: 58,  y: 595, rot: 0 },
+          { type: 'yogibo_mini',  x: 62,  y: 475, rot: 300, color: '#ec4899' },
+          { type: 'plant_lg',     x: 718, y: 630, rot: 0 },
+          // 主寝室
+          { type: 'bed_double',   x: 1005,y: 495, rot: 90,  w: 160, color: '#cbd5e1' },
+          { type: 'bookshelf',    x: 940, y: 282, rot: 0,   w: 120, color: '#9a6b44' }
         ],
         camSlots: [
-          { pos: [480, 760, 1200], target: [480, 70, 350], fov: 46 },
-          { pos: [580, 165, 575],  target: [180, 95, 380], fov: 56 },
-          { pos: [120, 165, 560],  target: [510, 100, 370], fov: 55 },
-          { pos: [240, 155, 210],  target: [95, 75, 85],   fov: 58 },
-          { pos: [-180, 560, 960], target: [480, 80, 360], fov: 45 }
+          { pos: [560, 860, 1340], target: [560, 70, 390], fov: 46 },
+          { pos: [660, 165, 620],  target: [210, 95, 420], fov: 56 },
+          { pos: [150, 165, 610],  target: [590, 100, 440], fov: 55 },
+          { pos: [280, 160, 225],  target: [100, 75, 95],  fov: 58 },
+          { pos: [-200, 620, 1060],target: [560, 80, 400], fov: 45 }
         ]
       },
 
+      // ④ 庭・駐車場付き一軒家 (ゆとり戸建て: 1320×980)
       detached_house: {
         wallHeight: 260,
         rooms: [
-          { id: 'o1', type: 'carport', name: '駐車場(カースペース)', x: 0,   y: 0,   w: 320, h: 600 },
-          { id: 'o2', type: 'porch',   name: '玄関ポーチ',           x: 320, y: 0,   w: 220, h: 80 },
-          { id: 'o3', type: 'garden',  name: '南側ガーデン(天然芝)', x: 0,   y: 600, w: 1200, h: 300 },
-          { id: 'o4', type: 'wooddeck',name: 'ウッドデッキ',         x: 350, y: 600, w: 510, h: 145 },
-          { id: 'h1', type: 'hall',    name: '玄関ホール・階段室',   x: 320, y: 80,  w: 320, h: 195 },
-          { id: 'h2', type: 'tile',    name: 'トイレ',               x: 640, y: 80,  w: 135, h: 195 },
-          { id: 'h3', type: 'tile',    name: '洗面ランドリー',       x: 775, y: 80,  w: 210, h: 195 },
-          { id: 'h4', type: 'bath_fl', name: '1620システムバス',     x: 985, y: 80,  w: 215, h: 195 },
-          { id: 'h5', type: 'oak',     name: '戸建て大空間LDK(18.5畳)', x: 320, y: 275, w: 600, h: 325, openEdges: { e: true } },
-          { id: 'h6', type: 'tatami',  name: '続き間和室(4.5畳)',    x: 920, y: 275, w: 280, h: 325, openEdges: { w: true } }
+          { id: 'o1', type: 'carport',  name: '駐車場(カースペース)',     x: 0,    y: 0,   w: 340,  h: 680 },
+          { id: 'o2', type: 'porch',    name: '玄関ポーチ',               x: 340,  y: 0,   w: 220,  h: 90  },
+          { id: 'o3', type: 'garden',   name: '南側ガーデン(天然芝)',     x: 0,    y: 680, w: 1320, h: 300 },
+          { id: 'o4', type: 'wooddeck', name: 'ウッドデッキ',             x: 380,  y: 680, w: 540,  h: 155 },
+          { id: 'h1', type: 'hall',     name: '玄関ホール・階段室',       x: 340,  y: 90,  w: 360,  h: 210 },
+          { id: 'h2', type: 'tile',     name: 'トイレ',                   x: 700,  y: 90,  w: 140,  h: 210 },
+          { id: 'h3', type: 'tile',     name: '洗面ランドリー',           x: 840,  y: 90,  w: 230,  h: 210 },
+          { id: 'h4', type: 'bath_fl',  name: '1620システムバス',         x: 1070, y: 90,  w: 250,  h: 210 },
+          { id: 'h5', type: 'oak',      name: '戸建て大空間LDK(20畳)',    x: 340,  y: 300, w: 660,  h: 380, openEdges: { e: true } },
+          { id: 'h6', type: 'tatami',   name: '続き間和室(6畳)',          x: 1000, y: 300, w: 320,  h: 380, openEdges: { w: true } }
         ],
         items: [
-          { type: 'car_suv',     x: 160, y: 290, rot: 0, color: '#f8fafc' },
-          { type: 'tree_yard',   x: 135, y: 745, rot: 0 },
-          { type: 'tree_yard',   x: 1085,y: 765, rot: 30, w: 115, d: 115, h: 250 },
-          { type: 'garden_set',  x: 610, y: 675, rot: 0 },
-          { type: 'fence_wood',  x: 170, y: 890, rot: 0, w: 300 },
-          { type: 'fence_wood',  x: 520, y: 890, rot: 0, w: 340 },
-          { type: 'fence_wood',  x: 940, y: 890, rot: 0, w: 340 },
-          { type: 'door_ent',    x: 425, y: 80,  rot: 0, w: 105 },
-          { type: 'shoebox',     x: 348, y: 175, rot: 90 },
-          { type: 'stairs_u',    x: 542, y: 176, rot: 180 },
-          { type: 'door_in',     x: 640, y: 215, rot: 90 },
-          { type: 'toilet',      x: 708, y: 130, rot: 0 },
-          { type: 'win_mid',     x: 708, y: 80,  rot: 0, w: 75, h: 65, elev: 135 },
-          { type: 'door_slide',  x: 845, y: 275, rot: 180, w: 90 },
-          { type: 'vanity',      x: 845, y: 112, rot: 0, w: 100 },
-          { type: 'washer',      x: 935, y: 118, rot: 0 },
-          { type: 'door_in',     x: 985, y: 185, rot: 90 },
-          { type: 'unit_bath',   x: 1095,y: 135, rot: 0, w: 180 },
-          { type: 'win_mid',     x: 1095,y: 80,  rot: 0, w: 95, h: 70, elev: 130 },
-          { type: 'door_in',     x: 425, y: 275, rot: 0 },
-          { type: 'win_large',   x: 465, y: 600, rot: 180, w: 230 },
-          { type: 'win_large',   x: 745, y: 600, rot: 180, w: 210 },
-          { type: 'win_mid',     x: 320, y: 425, rot: 270, w: 140 },
-          { type: 'win_shoji',   x: 1200,y: 435, rot: 90, w: 165 },
-          { type: 'win_large',   x: 1060,y: 600, rot: 180, w: 170 },
-          { type: 'cupboard',    x: 715, y: 302, rot: 0, w: 170 },
-          { type: 'coffee_set',  x: 720, y: 304, rot: 0, elev: 92 },
-          { type: 'fridge_lg',   x: 600, y: 310, rot: 0 },
-          { type: 'kit_island',  x: 725, y: 405, rot: 0, color: '#1e293b' },
-          { type: 'dining_4p',   x: 730, y: 530, rot: 90 },
-          { type: 'tv_board',    x: 352, y: 435, rot: 90, w: 180 },
-          { type: 'rug_rect',    x: 495, y: 455, rot: 0, w: 210, d: 165 },
-          { type: 'low_table',   x: 475, y: 445, rot: 90 },
-          { type: 'sofa_l',      x: 555, y: 450, rot: 270, w: 220, d: 145, color: '#cbd5e1' },
-          { type: 'yogibo_max',  x: 425, y: 545, rot: 135, color: '#10b981' },
-          { type: 'plant_lg',    x: 365, y: 315, rot: 0 },
-          { type: 'kotatsu',     x: 1060,y: 435, rot: 0 },
-          { type: 'zabuton',     x: 1060,y: 365, rot: 0 },
-          { type: 'zabuton',     x: 1060,y: 505, rot: 0 }
+          // 外構
+          { type: 'car_suv',      x: 170,  y: 330, rot: 0,   color: '#f8fafc' },
+          { type: 'tree_yard',    x: 140,  y: 830, rot: 0 },
+          { type: 'tree_yard',    x: 1190, y: 835, rot: 30,  w: 115, d: 115, h: 255 },
+          { type: 'garden_set',   x: 650,  y: 758, rot: 0 },
+          { type: 'fence_wood',   x: 180,  y: 965, rot: 0,   w: 300 },
+          { type: 'fence_wood',   x: 580,  y: 965, rot: 0,   w: 360 },
+          { type: 'fence_wood',   x: 1020, y: 965, rot: 0,   w: 360 },
+          // ホール・水回り（階段手前に114cm幅の廊下を確保）
+          { type: 'door_ent',     x: 415,  y: 90,  rot: 0,   w: 95 },
+          { type: 'shoebox',      x: 363,  y: 215, rot: 270 },
+          { type: 'stairs_str',   x: 585,  y: 140, rot: 270 },
+          { type: 'door_in',      x: 700,  y: 245, rot: 270, w: 75 },
+          { type: 'toilet',       x: 770,  y: 138, rot: 0 },
+          { type: 'win_mid',      x: 770,  y: 90,  rot: 0,   w: 75, h: 65, elev: 135 },
+          { type: 'door_slide',   x: 915,  y: 300, rot: 180, w: 84 },
+          { type: 'vanity',       x: 905,  y: 122, rot: 0,   w: 95 },
+          { type: 'washer',       x: 1005, y: 128, rot: 0 },
+          { type: 'door_slide',   x: 1070, y: 220, rot: 90,  w: 80 },
+          { type: 'unit_bath',    x: 1195, y: 142, rot: 0,   w: 180 },
+          { type: 'win_mid',      x: 1195, y: 90,  rot: 0,   w: 95, h: 70, elev: 130 },
+          { type: 'door_in',      x: 440,  y: 300, rot: 0,   w: 82 },
+          { type: 'win_large',    x: 515,  y: 680, rot: 180, w: 220 },
+          { type: 'win_large',    x: 805,  y: 680, rot: 180, w: 210 },
+          { type: 'win_mid',      x: 340,  y: 525, rot: 270, w: 130, h: 70, elev: 145 },
+          { type: 'win_shoji',    x: 1320, y: 490, rot: 90,  w: 165 },
+          { type: 'win_large',    x: 1160, y: 680, rot: 180, w: 180 },
+          // 大空間LDK（洗面引戸の前を完全開放）
+          { type: 'fridge_lg',    x: 640,  y: 336, rot: 0 },
+          { type: 'cupboard',     x: 755,  y: 326, rot: 0,   w: 140 },
+          { type: 'kit_island',   x: 805,  y: 448, rot: 0,   color: '#1e293b' },
+          { type: 'coffee_set',   x: 735,  y: 468, rot: 0,   elev: 86 },
+          { type: 'dining_4p',    x: 805,  y: 590, rot: 0 },
+          { type: 'tv_board',     x: 368,  y: 525, rot: 270, w: 180 },
+          { type: 'rug_rect',     x: 510,  y: 525, rot: 90,  w: 195, d: 145 },
+          { type: 'low_table',    x: 480,  y: 525, rot: 90 },
+          { type: 'sofa_3p',      x: 592,  y: 525, rot: 90,  w: 195, color: '#cbd5e1' },
+          { type: 'plant_lg',     x: 382,  y: 635, rot: 0 },
+          // 続き間和室
+          { type: 'kotatsu',      x: 1160, y: 490, rot: 0 },
+          { type: 'zabuton',      x: 1160, y: 415, rot: 0 },
+          { type: 'zabuton',      x: 1160, y: 565, rot: 0 }
         ],
         camSlots: [
-          { pos: [600, 920, 1480], target: [600, 60, 440], fov: 46 },
-          { pos: [830, 165, 560],  target: [380, 95, 430], fov: 56 },
-          { pos: [380, 165, 550],  target: [850, 95, 420], fov: 56 },
-          { pos: [190, 360, 1080], target: [620, 90, 440], fov: 46 },
-          { pos: [410, 165, 250],  target: [555, 120, 160], fov: 58 }
+          { pos: [660, 980, 1560], target: [660, 60, 480], fov: 46 },
+          { pos: [920, 165, 620],  target: [400, 95, 500], fov: 56 },
+          { pos: [410, 165, 620],  target: [920, 95, 480], fov: 56 },
+          { pos: [180, 380, 1180], target: [680, 90, 480], fov: 46 },
+          { pos: [395, 165, 265],  target: [590, 120, 155],fov: 58 }
         ]
       }
     };
 
     // =========================================================================
-    // 状態管理 ＆ 外壁・内壁の区間演算エンジン（壁の穴・二重壁を完全防止）
+    // 状態管理 ＆ 外壁・内壁の区間演算エンジン
     // =========================================================================
     const state = {
       rooms: [],
@@ -655,7 +674,6 @@
             }
           }
 
-          // 他の室内部屋と接していない外周区間はすべて外壁として自動生成（穴空きゼロ）
           const extSegs = subtractIntervals(ed.s, ed.e, sharedCuts);
           for (const [es, ee] of extSegs) {
             if (ee - es <= 0.5) continue;
@@ -710,7 +728,6 @@
       return rails;
     }
 
-    // Undo / Redo
     function pushHistory() {
       const snap = JSON.stringify({ rooms: state.rooms, items: state.items, wallHeight: state.wallHeight });
       if (state.historyIdx >= 0 && state.history[state.historyIdx] === snap) return;
@@ -748,9 +765,9 @@
       updateRightPanel();
     }
     // ===== PART 1/3 ここまで =====
-// ===== PART 2/3 ここから =====
+    // ===== PART 2/3 ここから =====
     // =========================================================================
-    // 2Dレンダリング（テキストON/OFF ＆ 文字重なり防止ロジック搭載）
+    // 2Dレンダリング（扉の開閉スイング表示・文字重なり防止ロジック搭載）
     // =========================================================================
     const canvas2d = document.getElementById('canvas2d');
     const ctx2d = canvas2d.getContext('2d');
@@ -876,11 +893,11 @@
         ctx.stroke();
       }
 
-      // 3. 家具・建具描画（ラグ→通常→小物の順）
+      // 3. 家具・建具描画（ラグ→通常→建具→小物の順）
       const sortedItems = [...state.items].sort((a, b) => {
         const ca = ITEM_CATALOG[a.type] || {}, cb = ITEM_CATALOG[b.type] || {};
-        const za = ca.isRug ? 0 : ca.isSmall ? 2 : 1;
-        const zb = cb.isRug ? 0 : cb.isSmall ? 2 : 1;
+        const za = ca.isRug ? 0 : ca.wallMount ? 2 : ca.isSmall ? 3 : 1;
+        const zb = cb.isRug ? 0 : cb.wallMount ? 2 : cb.isSmall ? 3 : 1;
         return za - zb;
       });
 
@@ -894,38 +911,85 @@
         ctx.rotate((it.rot || 0) * DEG2RAD);
 
         const hw = it.w / 2, hd = it.d / 2;
-        ctx.fillStyle = it.color || cat.color || '#94a3b8';
-        ctx.strokeStyle = isSel ? '#4f46e5' : 'rgba(15,23,42,0.45)';
-        ctx.lineWidth = isSel ? 3 / zoom : 1.3 / zoom;
+        const kind = cat.kind || '';
 
-        if (cat.kind === 'rug_round' || cat.kind === 'plant' || cat.kind === 'tree' || cat.kind === 'lamp') {
+        // 扉・窓の図面表現（開閉クリアランスが目で見てわかるように描画）
+        if (kind === 'door' || kind === 'ent_door') {
+          // 壁の開口ベース
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-hw, -hd, it.w, it.d);
+          // 開閉スイングの扇形（+Y正面側へ開く）
+          ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
           ctx.beginPath();
-          ctx.ellipse(0, 0, hw, hd, 0, 0, Math.PI * 2);
+          ctx.moveTo(-hw, 0);
+          ctx.arc(-hw, 0, it.w, 0, Math.PI / 2);
+          ctx.closePath();
           ctx.fill();
+          ctx.strokeStyle = isSel ? '#4f46e5' : 'rgba(71,85,105,0.55)';
+          ctx.lineWidth = 1.2 / zoom;
+          ctx.setLineDash([4 / zoom, 3 / zoom]);
+          ctx.beginPath();
+          ctx.arc(-hw, 0, it.w, 0, Math.PI / 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // ドアパネル本体
+          ctx.fillStyle = it.color || cat.color;
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.3 / zoom;
+          ctx.fillRect(-hw, 0, 6, it.w);
+          ctx.strokeRect(-hw, 0, 6, it.w);
+        } else if (kind === 'slide_door') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-hw, -hd, it.w, it.d);
+          ctx.fillStyle = it.color || cat.color;
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.2 / zoom;
+          ctx.fillRect(-hw, -4, it.w * 0.56, 5);
+          ctx.strokeRect(-hw, -4, it.w * 0.56, 5);
+          ctx.fillRect(-it.w * 0.06, 1, it.w * 0.56, 5);
+          ctx.strokeRect(-it.w * 0.06, 1, it.w * 0.56, 5);
+        } else if (kind === 'window' || kind === 'shoji') {
+          ctx.fillStyle = kind === 'shoji' ? '#fef9c3' : '#bae6fd';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.4 / zoom;
+          ctx.fillRect(-hw, -hd * 0.75, it.w, it.d * 0.75 * 2);
+          ctx.strokeRect(-hw, -hd * 0.75, it.w, it.d * 0.75 * 2);
+          ctx.beginPath();
+          ctx.moveTo(-hw, 0); ctx.lineTo(hw, 0);
           ctx.stroke();
         } else {
-          roundRectPath(ctx, -hw, -hd, it.w, it.d, Math.min(8, it.w * 0.12, it.d * 0.12));
-          ctx.fill();
-          ctx.stroke();
+          ctx.fillStyle = it.color || cat.color || '#94a3b8';
+          ctx.strokeStyle = isSel ? '#06b6d4' : 'rgba(15,23,42,0.45)';
+          ctx.lineWidth = isSel ? 3 / zoom : 1.3 / zoom;
+
+          if (kind === 'rug_round' || kind === 'plant' || kind === 'tree' || kind === 'lamp') {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, hw, hd, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            roundRectPath(ctx, -hw, -hd, it.w, it.d, Math.min(8, it.w * 0.12, it.d * 0.12));
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // 正面インジケータ（+Y側が正面）
+          if (!cat.isRug && it.d >= 20) {
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            ctx.fillRect(-hw * 0.45, hd - Math.min(6, it.d * 0.16), it.w * 0.45 * 2, Math.min(4, it.d * 0.11));
+          }
         }
 
-        // 正面インジケータ（+Y側が正面）
-        if (!cat.isRug && !cat.wallMount && it.d >= 20) {
-          ctx.fillStyle = 'rgba(255,255,255,0.55)';
-          ctx.fillRect(-hw * 0.5, hd - Math.min(6, it.d * 0.15), it.w * 0.5, Math.min(4, it.d * 0.1));
-        }
-
-        // 選択中の枠
+        // 2D選択枠
         if (isSel) {
-          ctx.strokeStyle = '#4f46e5';
-          ctx.lineWidth = 2.5 / zoom;
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 3 / zoom;
           ctx.setLineDash([6 / zoom, 4 / zoom]);
-          ctx.strokeRect(-hw - 4 / zoom, -hd - 4 / zoom, it.w + 8 / zoom, it.d + 8 / zoom);
+          ctx.strokeRect(-hw - 5 / zoom, -hd - 5 / zoom, it.w + 10 / zoom, it.d + 10 / zoom);
           ctx.setLineDash([]);
         }
         ctx.restore();
 
-        // ラベル候補収集
         if (state.labelMode === 'all' && !cat.wallMount && !cat.isRug) {
           placedLabels.push({ x: it.x, y: it.y, text: cat.name || it.type, priority: isSel ? 10 : 1, isRoom: false });
         }
@@ -935,14 +999,14 @@
       if (!isExport && state.selectedKind === 'room' && state.selectedId) {
         const sr = state.rooms.find(r => r.id === state.selectedId);
         if (sr) {
-          ctx.strokeStyle = '#4f46e5';
-          ctx.lineWidth = 3 / zoom;
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 3.5 / zoom;
           ctx.strokeRect(sr.x, sr.y, sr.w, sr.h);
-          const hs = 9 / zoom;
+          const hs = 10 / zoom;
           const handles = getRoomHandles(sr);
           ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#4f46e5';
-          ctx.lineWidth = 2 / zoom;
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 2.2 / zoom;
           for (const hd of handles) {
             ctx.fillRect(hd.x - hs / 2, hd.y - hs / 2, hs, hs);
             ctx.strokeRect(hd.x - hs / 2, hd.y - hs / 2, hs, hs);
@@ -970,7 +1034,7 @@
           if (overlaps && !lb.isRoom) continue;
           occupied.push(box);
 
-          ctx.fillStyle = lb.isRoom ? 'rgba(255,255,255,0.82)' : 'rgba(15,23,42,0.72)';
+          ctx.fillStyle = lb.isRoom ? 'rgba(255,255,255,0.85)' : 'rgba(15,23,42,0.74)';
           roundRectPath(ctx, box.x1, box.y1, tw, th, 4 / zoom);
           ctx.fill();
           ctx.fillStyle = lb.isRoom ? '#0f172a' : '#ffffff';
@@ -992,7 +1056,7 @@
     }
 
     // =========================================================================
-    // 2Dインタラクション（クリック選択・ドラッグ移動・部屋リサイズ・パン/ズーム）
+    // 2Dインタラクション
     // =========================================================================
     const drag2d = { mode: null, target: null, handle: null, startX: 0, startY: 0, orig: null, moved: false };
 
@@ -1023,7 +1087,6 @@
       const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
       const wp = screenToWorld(sx, sy);
 
-      // 右ドラッグ・中ボタン・撮影モード時はパン移動
       if (e.button === 2 || e.button === 1 || state.interactMode === 'camera') {
         drag2d.mode = 'pan';
         drag2d.startX = sx; drag2d.startY = sy;
@@ -1032,7 +1095,6 @@
         return;
       }
 
-      // 選択中の部屋のリサイズハンドル判定
       if (!state.lockRooms && state.selectedKind === 'room' && state.selectedId) {
         const sr = state.rooms.find(r => r.id === state.selectedId);
         if (sr) {
@@ -1051,7 +1113,6 @@
         }
       }
 
-      // 家具ヒット判定
       const hitItem = hitTestItem2D(wp.x, wp.y);
       if (hitItem) {
         state.selectedKind = 'item';
@@ -1063,11 +1124,11 @@
         drag2d.moved = false;
         canvas2d.setPointerCapture(e.pointerId);
         render2D();
+        updateSelectionVisuals3D();
         updateRightPanel();
         return;
       }
 
-      // 部屋ヒット判定
       const hitRoom = hitTestRoom2D(wp.x, wp.y);
       if (hitRoom && !state.lockRooms) {
         state.selectedKind = 'room';
@@ -1079,11 +1140,11 @@
         drag2d.moved = false;
         canvas2d.setPointerCapture(e.pointerId);
         render2D();
+        updateSelectionVisuals3D();
         updateRightPanel();
         return;
       }
 
-      // 何もない場所なら選択解除＆パン
       state.selectedKind = null;
       state.selectedId = null;
       drag2d.mode = 'pan';
@@ -1091,6 +1152,7 @@
       drag2d.orig = { panX: state.panX, panY: state.panY };
       canvas2d.setPointerCapture(e.pointerId);
       render2D();
+      updateSelectionVisuals3D();
       updateRightPanel();
     });
 
@@ -1114,7 +1176,12 @@
       if (drag2d.mode === 'move_item' && drag2d.target) {
         drag2d.target.x = drag2d.orig.x + dx;
         drag2d.target.y = drag2d.orig.y + dy;
-        syncSingleItem3D(drag2d.target);
+        const cat = ITEM_CATALOG[drag2d.target.type] || {};
+        if (cat.wallMount) rebuild3DScene();
+        else {
+          syncSingleItem3D(drag2d.target);
+          updateSelectionVisuals3D();
+        }
         render2D();
       } else if (drag2d.mode === 'move_room' && drag2d.target) {
         drag2d.target.x = drag2d.orig.x + dx;
@@ -1156,7 +1223,7 @@
     }, { passive: false });
 
     // =========================================================================
-    // 3Dエンジン（Three.js セットアップ ＆ メッシュ生成）
+    // 3Dエンジン（Three.js セットアップ・建具の壁くり抜き・選択ハイライト）
     // =========================================================================
     const canvas3d = document.getElementById('canvas3d');
     const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -1168,25 +1235,24 @@
     scene.background = new THREE.Color('#dbeafe');
 
     const camera = new THREE.PerspectiveCamera(50, 1, 5, 10000);
-    camera.position.set(410, 680, 1060);
+    camera.position.set(510, 780, 1220);
 
     const controls = new THREE.OrbitControls(camera, canvas3d);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
-    controls.target.set(410, 70, 330);
+    controls.target.set(510, 70, 380);
 
-    // 照明
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.72);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
-    dirLight.position.set(600, 1100, 800);
+    dirLight.position.set(600, 1150, 850);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
     dirLight.shadow.camera.near = 100;
-    dirLight.shadow.camera.far = 3500;
-    const sc = 1200;
+    dirLight.shadow.camera.far = 3800;
+    const sc = 1350;
     dirLight.shadow.camera.left = -sc;
     dirLight.shadow.camera.right = sc;
     dirLight.shadow.camera.top = sc;
@@ -1197,15 +1263,17 @@
     const roomGroup = new THREE.Group();
     const wallGroup = new THREE.Group();
     const itemGroup = new THREE.Group();
-    scene.add(roomGroup, wallGroup, itemGroup);
+    const selectionGroup = new THREE.Group(); // 3D選択ハイライト専用レイヤー
+    scene.add(roomGroup, wallGroup, itemGroup, selectionGroup);
 
     const wallMeshList = [];
     const itemMeshMap = new Map();
+    const roomMeshMap = new Map();
+    let selectionBeacon = null;
 
     function clearGroup(grp) {
       while (grp.children.length > 0) {
-        const obj = grp.children[0];
-        grp.remove(obj);
+        grp.remove(grp.children[0]);
       }
     }
 
@@ -1233,21 +1301,35 @@
       const kind = cat.kind || 'box';
 
       if (kind === 'window' || kind === 'shoji') {
-        const frame = makeBox(w, h, d, col, 0, h / 2, 0);
-        const glass = makeBox(w - 10, h - 10, 4, kind === 'shoji' ? '#fef9c3' : '#bae6fd', 0, h / 2, 0, {
-          transparent: true, opacity: kind === 'shoji' ? 0.85 : 0.45, roughness: 0.1
+        const ft = 5;
+        grp.add(makeBox(w, ft, d, col, 0, h - ft / 2, 0));
+        grp.add(makeBox(w, ft, d, col, 0, ft / 2, 0));
+        grp.add(makeBox(ft, h, d, col, -w / 2 + ft / 2, h / 2, 0));
+        grp.add(makeBox(ft, h, d, col, w / 2 - ft / 2, h / 2, 0));
+        grp.add(makeBox(ft * 0.8, h, d * 0.6, col, 0, h / 2, 0));
+        const glass = makeBox(w - ft * 2, h - ft * 2, 3, kind === 'shoji' ? '#fef9c3' : '#bae6fd', 0, h / 2, 0, {
+          transparent: true, opacity: kind === 'shoji' ? 0.85 : 0.38, roughness: 0.1, castShadow: false
         });
-        grp.add(frame, glass);
-      } else if (kind === 'door' || kind === 'slide_door' || kind === 'ent_door') {
-        grp.add(makeBox(w, h, d, col, 0, h / 2, 0));
-        grp.add(makeBox(4, 14, d + 6, '#e2e8f0', w * 0.36, h * 0.48, 0, { metalness: 0.6 }));
+        grp.add(glass);
+      } else if (kind === 'door' || kind === 'ent_door') {
+        const ft = 5;
+        grp.add(makeBox(w, ft, d, '#e2e8f0', 0, h - ft / 2, 0));
+        grp.add(makeBox(ft, h, d, '#e2e8f0', -w / 2 + ft / 2, h / 2, 0));
+        grp.add(makeBox(ft, h, d, '#e2e8f0', w / 2 - ft / 2, h / 2, 0));
+        grp.add(makeBox(w - ft * 2, h - ft, 6, col, 0, (h - ft) / 2, 0));
+        grp.add(makeBox(4, 14, 14, '#e2e8f0', w * 0.32, h * 0.48, 0, { metalness: 0.6 }));
+      } else if (kind === 'slide_door') {
+        const ft = 4;
+        grp.add(makeBox(w, ft, d, '#e2e8f0', 0, h - ft / 2, 0));
+        grp.add(makeBox(w * 0.54, h - ft, 5, col, -w * 0.21, (h - ft) / 2, -2.5));
+        grp.add(makeBox(w * 0.54, h - ft, 5, col, w * 0.21, (h - ft) / 2, 2.5));
       } else if (kind === 'sofa' || kind === 'sofa_l') {
-        grp.add(makeBox(w, h * 0.45, d * 0.88, col, 0, h * 0.225, d * 0.06));
+        grp.add(makeBox(w, h * 0.44, d * 0.88, col, 0, h * 0.22, d * 0.06));
         grp.add(makeBox(w, h * 0.88, d * 0.22, col, 0, h * 0.44, -d * 0.39));
-        grp.add(makeBox(16, h * 0.65, d * 0.88, col, -w / 2 + 8, h * 0.325, d * 0.06));
-        grp.add(makeBox(16, h * 0.65, d * 0.88, col, w / 2 - 8, h * 0.325, d * 0.06));
+        grp.add(makeBox(15, h * 0.64, d * 0.88, col, -w / 2 + 7.5, h * 0.32, d * 0.06));
+        grp.add(makeBox(15, h * 0.64, d * 0.88, col, w / 2 - 7.5, h * 0.32, d * 0.06));
         if (kind === 'sofa_l') {
-          grp.add(makeBox(w * 0.38, h * 0.45, d * 0.55, col, -w * 0.31, h * 0.225, d * 0.22));
+          grp.add(makeBox(w * 0.36, h * 0.44, d * 0.52, col, -w * 0.32, h * 0.22, d * 0.24));
         }
       } else if (kind === 'yogibo_lg' || kind === 'yogibo_sm') {
         const geo = new THREE.SphereGeometry(Math.min(w, d) * 0.5, 20, 16);
@@ -1258,15 +1340,42 @@
         m.castShadow = true; m.receiveShadow = true;
         grp.add(m);
       } else if (kind === 'bed') {
-        grp.add(makeBox(w, h * 0.55, d, '#e2e8f0', 0, h * 0.275, 0));
-        grp.add(makeBox(w - 6, h * 0.32, d * 0.72, col, 0, h * 0.68, d * 0.12));
-        grp.add(makeBox(w * 0.38, 12, 34, '#ffffff', -w * 0.22, h * 0.66, -d * 0.35));
-        if (w > 125) grp.add(makeBox(w * 0.38, 12, 34, '#ffffff', w * 0.22, h * 0.66, -d * 0.35));
+        grp.add(makeBox(w, h * 0.52, d, '#e2e8f0', 0, h * 0.26, 0));
+        grp.add(makeBox(w - 6, h * 0.32, d * 0.72, col, 0, h * 0.66, d * 0.12));
+        grp.add(makeBox(w * 0.38, 12, 34, '#ffffff', w > 125 ? -w * 0.22 : 0, h * 0.65, -d * 0.35));
+        if (w > 125) grp.add(makeBox(w * 0.38, 12, 34, '#ffffff', w * 0.22, h * 0.65, -d * 0.35));
         grp.add(makeBox(w, h * 1.45, 10, '#78553a', 0, h * 0.725, -d / 2 + 5));
       } else if (kind === 'tv') {
         grp.add(makeBox(w, h * 0.36, d, col, 0, h * 0.18, 0));
-        grp.add(makeBox(w * 0.78, h * 0.58, 6, '#0f172a', 0, h * 0.68, -d * 0.1));
-      } else if (kind === 'table' || kind === 'table_oval' || kind === 'dining_set' || kind === 'cafe_set' || kind === 'desk_l') {
+        grp.add(makeBox(w * 0.78, h * 0.58, 6, '#0f172a', 0, h * 0.68, -d * 0.08));
+      } else if (kind === 'dining_set') {
+        const tw = w, td = d * 0.64;
+        grp.add(makeBox(tw, 5, td, col, 0, h - 2.5, 0));
+        for (const sx of [-tw / 2 + 8, tw / 2 - 8]) {
+          for (const sz of [-td / 2 + 8, td / 2 - 8]) {
+            grp.add(makeBox(5, h - 5, 5, '#475569', sx, (h - 5) / 2, sz));
+          }
+        }
+        for (const cx of [-tw * 0.26, tw * 0.26]) {
+          grp.add(makeBox(40, 44, 40, '#64748b', cx, 22, -d * 0.34));
+          grp.add(makeBox(40, 34, 6, '#475569', cx, 61, -d * 0.34 - 17));
+          grp.add(makeBox(40, 44, 40, '#64748b', cx, 22, d * 0.34));
+          grp.add(makeBox(40, 34, 6, '#475569', cx, 61, d * 0.34 + 17));
+        }
+      } else if (kind === 'cafe_set') {
+        const r = Math.min(w, d) * 0.42;
+        const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 4, 24), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }));
+        top.position.y = h - 2; top.castShadow = true;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, h - 4, 12), new THREE.MeshStandardMaterial({ color: '#334155' }));
+        pole.position.y = (h - 4) / 2;
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 3, 20), new THREE.MeshStandardMaterial({ color: '#334155' }));
+        base.position.y = 1.5;
+        grp.add(top, pole, base);
+        for (const sx of [-w * 0.34, w * 0.34]) {
+          grp.add(makeBox(38, 42, 38, '#64748b', sx, 21, 0));
+          grp.add(makeBox(6, 32, 38, '#475569', sx + (sx < 0 ? -16 : 16), 58, 0));
+        }
+      } else if (kind === 'table' || kind === 'table_oval' || kind === 'desk_l') {
         const topH = 5;
         grp.add(makeBox(w, topH, d, col, 0, h - topH / 2, 0));
         const lx = w / 2 - 8, lz = d / 2 - 8;
@@ -1275,6 +1384,11 @@
             grp.add(makeBox(5, h - topH, 5, '#475569', sx, (h - topH) / 2, sz));
           }
         }
+      } else if (kind === 'chair') {
+        grp.add(makeBox(w * 0.85, 8, d * 0.85, col, 0, 44, 0));
+        grp.add(makeBox(w * 0.85, h - 44, 8, col, 0, 44 + (h - 44) / 2, -d * 0.38));
+        grp.add(makeBox(8, 44, 8, '#334155', 0, 22, 0));
+        grp.add(makeBox(w * 0.75, 4, d * 0.75, '#334155', 0, 2, 0));
       } else if (kind === 'plant' || kind === 'tree') {
         const potH = h * 0.28;
         const pot = new THREE.Mesh(
@@ -1328,14 +1442,161 @@
       m.rotation.y = -(it.rot || 0) * DEG2RAD;
     }
 
+    // 3Dでの選択中オブジェクト強調ハイライト生成
+    function updateSelectionVisuals3D() {
+      clearGroup(selectionGroup);
+      selectionBeacon = null;
+
+      // まず全アイテムの自己発光をリセット
+      itemGroup.traverse(obj => {
+        if (obj.isMesh && obj.material && obj.material.emissive) {
+          obj.material.emissive.setHex(0x000000);
+          obj.material.emissiveIntensity = 0;
+        }
+      });
+      roomGroup.traverse(obj => {
+        if (obj.isMesh && obj.material && obj.material.emissive) {
+          obj.material.emissive.setHex(0x000000);
+          obj.material.emissiveIntensity = 0;
+        }
+      });
+
+      if (state.interactMode !== 'edit' || !state.selectedId || !state.selectedKind) return;
+
+      if (state.selectedKind === 'item') {
+        const it = state.items.find(x => x.id === state.selectedId);
+        const targetGrp = itemMeshMap.get(state.selectedId);
+        if (!it || !targetGrp) return;
+
+        // 1) 選択アイテム自体をほんのりシアン発光させる
+        targetGrp.traverse(obj => {
+          if (obj.isMesh && obj.material && obj.material.emissive) {
+            obj.material.emissive.setHex(0x0891b2);
+            obj.material.emissiveIntensity = 0.28;
+          }
+        });
+
+        const holder = new THREE.Group();
+        holder.position.set(it.x, it.elev || 0, it.y);
+        holder.rotation.y = -(it.rot || 0) * DEG2RAD;
+
+        const pad = 6;
+        const bw = it.w + pad * 2, bh = Math.max(8, it.h + pad), bd = it.d + pad * 2;
+
+        // 2) シアン立体ワイヤーフレーム枠 + 半透明グローボックス
+        const boxGeo = new THREE.BoxGeometry(bw, bh, bd);
+        const edgesGeo = new THREE.EdgesGeometry(boxGeo);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0x06b6d4 });
+        const wire = new THREE.LineSegments(edgesGeo, lineMat);
+        wire.position.y = bh / 2;
+        holder.add(wire);
+
+        const glowShell = new THREE.Mesh(
+          boxGeo,
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.1, depthWrite: false })
+        );
+        glowShell.position.y = bh / 2;
+        holder.add(glowShell);
+
+        // 3) 床面フットプリントプレート + 正面方向(+Z)を示す矢印コーン
+        const footMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
+        const foot = new THREE.Mesh(new THREE.PlaneGeometry(bw + 6, bd + 6), footMat);
+        foot.rotation.x = -Math.PI / 2;
+        foot.position.y = 1.2;
+        holder.add(foot);
+
+        const arrowCone = new THREE.Mesh(
+          new THREE.ConeGeometry(Math.min(14, Math.max(7, it.w * 0.12)), 20, 4),
+          new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+        );
+        arrowCone.rotation.x = Math.PI / 2;
+        arrowCone.position.set(0, 3, bd / 2 + 12);
+        holder.add(arrowCone);
+
+        // 4) 頭上で上下にアニメーションするダイヤモンドマーカー（壁や大型家具の陰でも位置がわかる）
+        const beacon = new THREE.Mesh(
+          new THREE.OctahedronGeometry(11, 0),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+        );
+        beacon.userData.baseY = bh + 26;
+        beacon.position.y = beacon.userData.baseY;
+        holder.add(beacon);
+        selectionBeacon = beacon;
+
+        selectionGroup.add(holder);
+      } else if (state.selectedKind === 'room') {
+        const rm = state.rooms.find(x => x.id === state.selectedId);
+        const rmMesh = roomMeshMap.get(state.selectedId);
+        if (!rm) return;
+        if (rmMesh && rmMesh.material && rmMesh.material.emissive) {
+          rmMesh.material.emissive.setHex(0x0891b2);
+          rmMesh.material.emissiveIntensity = 0.2;
+        }
+        const boxGeo = new THREE.BoxGeometry(rm.w + 6, 24, rm.h + 6);
+        const wire = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), new THREE.LineBasicMaterial({ color: 0x06b6d4 }));
+        wire.position.set(rm.x + rm.w / 2, 12, rm.y + rm.h / 2);
+        selectionGroup.add(wire);
+      }
+    }
+
+    // 壁セグメントから建具(扉・窓)部分をくり抜いて3D壁メッシュを生成
+    function addWallWithOpenings3D(wl, wh) {
+      const isH = wl.axis === 'h';
+      const openings = [];
+
+      for (const it of state.items) {
+        const cat = ITEM_CATALOG[it.type] || {};
+        if (!cat.wallMount) continue;
+        const rotNorm = Math.round(((it.rot || 0) % 360 + 360) % 360);
+        const itemIsH = (rotNorm % 180 === 0);
+        if (itemIsH !== isH) continue;
+
+        const itemFixed = isH ? it.y : it.x;
+        const itemCenter = isH ? it.x : it.y;
+        if (Math.abs(itemFixed - wl.fixed) <= 18) {
+          const os = Math.max(wl.s, itemCenter - it.w / 2);
+          const oe = Math.min(wl.e, itemCenter + it.w / 2);
+          if (oe - os > 2) {
+            openings.push({ s: os, e: oe, bot: it.elev || 0, top: (it.elev || 0) + it.h });
+          }
+        }
+      }
+
+      const registerWallBox = (s, e, y0, y1) => {
+        const len = e - s;
+        const h = y1 - y0;
+        if (len < 1 || h < 1) return;
+        const mid = (s + e) / 2;
+        const cx = isH ? mid : wl.fixed;
+        const cz = isH ? wl.fixed : mid;
+        const w = isH ? len : wl.thickness;
+        const d = isH ? wl.thickness : len;
+        const mesh = makeBox(w, h, d, wl.isExterior ? '#f8fafc' : '#f1f5f9', cx, y0 + h / 2, cz, {
+          roughness: 0.85, castShadow: true, receiveShadow: true
+        });
+        mesh.userData = { isExterior: wl.isExterior, nx: wl.nx, nz: wl.nz, cx, cz };
+        wallGroup.add(mesh);
+        wallMeshList.push(mesh);
+      };
+
+      const fullSegs = subtractIntervals(wl.s, wl.e, openings.map(o => [o.s, o.e]));
+      for (const [s, e] of fullSegs) {
+        registerWallBox(s, e, 0, wh);
+      }
+      for (const op of openings) {
+        if (op.bot > 1) registerWallBox(op.s, op.e, 0, op.bot); // 腰壁
+        if (op.top < wh - 1) registerWallBox(op.s, op.e, op.top, wh); // 垂れ壁(まぐさ)
+      }
+    }
+
     function rebuild3DScene() {
       clearGroup(roomGroup);
       clearGroup(wallGroup);
       clearGroup(itemGroup);
       wallMeshList.length = 0;
       itemMeshMap.clear();
+      roomMeshMap.clear();
 
-      // 床・外構
       for (const r of state.rooms) {
         const rt = ROOM_TYPES[r.type] || ROOM_TYPES.oak;
         const fh = rt.enclosed ? 6 : 3;
@@ -1343,29 +1604,17 @@
         const floor = makeBox(r.w, fh, r.h, rt.color, r.x + r.w / 2, y, r.y + r.h / 2, {
           castShadow: false, receiveShadow: true, roughness: 0.88
         });
+        floor.userData.roomId = r.id;
         roomGroup.add(floor);
+        roomMeshMap.set(r.id, floor);
       }
 
-      // 壁
       const walls = computeAllWalls(state.rooms);
       const wh = state.wallHeight;
       for (const wl of walls) {
-        const len = Math.hypot(wl.x2 - wl.x1, wl.y2 - wl.y1);
-        if (len < 1) continue;
-        const cx = (wl.x1 + wl.x2) / 2;
-        const cz = (wl.y1 + wl.y2) / 2;
-        const isH = wl.axis === 'h';
-        const w = isH ? len + wl.thickness : wl.thickness;
-        const d = isH ? wl.thickness : len + wl.thickness;
-        const mesh = makeBox(w, wh, d, wl.isExterior ? '#f8fafc' : '#f1f5f9', cx, wh / 2, cz, {
-          roughness: 0.85, castShadow: true, receiveShadow: true
-        });
-        mesh.userData = { isExterior: wl.isExterior, nx: wl.nx, nz: wl.nz, cx, cz };
-        wallGroup.add(mesh);
-        wallMeshList.push(mesh);
+        addWallWithOpenings3D(wl, wh);
       }
 
-      // バルコニー手すり
       const rails = computeBalconyRailings(state.rooms);
       for (const rl of rails) {
         const len = Math.hypot(rl.x2 - rl.x1, rl.y2 - rl.y1);
@@ -1377,7 +1626,6 @@
         wallGroup.add(m);
       }
 
-      // 家具・建具
       for (const it of state.items) {
         const mesh = buildItemMesh3D(it);
         mesh.position.set(it.x, it.elev || 0, it.y);
@@ -1385,16 +1633,26 @@
         itemGroup.add(mesh);
         itemMeshMap.set(it.id, mesh);
       }
+
+      updateSelectionVisuals3D();
     }
     // ===== PART 2/3 ここまで =====
-// ===== PART 3/3 ここから =====
+    // ===== PART 3/3 ここから =====
     // =========================================================================
-    // 3Dインタラクション（家具クリック選択 ＆ ドラッグ移動）＆ 壁自動カット
+    // 3Dインタラクション（クリック選択・ドラッグ移動・背景クリック解除・カーソル変化）
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const drag3d = { active: false, item: null, offset: new THREE.Vector3(), moved: false };
+    const drag3d = {
+      active: false,
+      item: null,
+      offset: new THREE.Vector3(),
+      moved: false,
+      downScreenX: 0,
+      downScreenY: 0,
+      clickedEmpty: false
+    };
 
     function updatePointerNDC(e) {
       const rect = canvas3d.getBoundingClientRect();
@@ -1404,6 +1662,10 @@
 
     canvas3d.addEventListener('pointerdown', e => {
       if (state.interactMode !== 'edit' || e.button !== 0) return;
+      drag3d.downScreenX = e.clientX;
+      drag3d.downScreenY = e.clientY;
+      drag3d.clickedEmpty = false;
+
       updatePointerNDC(e);
       raycaster.setFromCamera(pointerNDC, camera);
       const hits = raycaster.intersectObjects(itemGroup.children, true);
@@ -1417,6 +1679,7 @@
           drag3d.item = it;
           drag3d.moved = false;
           controls.enabled = false;
+          canvas3d.style.cursor = 'grabbing';
 
           const hitPt = new THREE.Vector3();
           groundPlane.constant = -(it.elev || 0);
@@ -1424,38 +1687,82 @@
           drag3d.offset.set(it.x - hitPt.x, 0, it.y - hitPt.z);
 
           render2D();
+          updateSelectionVisuals3D();
           updateRightPanel();
+          return;
         }
       }
+
+      // 家具以外の場所を押した記録（カメラ回転と区別するため pointerup で解除判定）
+      drag3d.clickedEmpty = true;
     });
 
     canvas3d.addEventListener('pointermove', e => {
-      if (!drag3d.active || !drag3d.item) return;
-      updatePointerNDC(e);
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hitPt = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
-        const nx = Math.round((hitPt.x + drag3d.offset.x) / 5) * 5;
-        const ny = Math.round((hitPt.z + drag3d.offset.z) / 5) * 5;
-        if (nx !== drag3d.item.x || ny !== drag3d.item.y) {
-          drag3d.item.x = nx;
-          drag3d.item.y = ny;
-          drag3d.moved = true;
-          syncSingleItem3D(drag3d.item);
-          render2D();
+      if (drag3d.active && drag3d.item) {
+        updatePointerNDC(e);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hitPt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+          const nx = Math.round((hitPt.x + drag3d.offset.x) / 5) * 5;
+          const ny = Math.round((hitPt.z + drag3d.offset.z) / 5) * 5;
+          if (nx !== drag3d.item.x || ny !== drag3d.item.y) {
+            drag3d.item.x = nx;
+            drag3d.item.y = ny;
+            drag3d.moved = true;
+            syncSingleItem3D(drag3d.item);
+            updateSelectionVisuals3D();
+            render2D();
+          }
         }
+        return;
+      }
+
+      // ホバー時に掴める家具の上ならポインターカーソルにする
+      if (state.interactMode === 'edit' && e.buttons === 0) {
+        updatePointerNDC(e);
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(itemGroup.children, true);
+        canvas3d.style.cursor = hits.length > 0 ? 'grab' : 'default';
       }
     });
 
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', e => {
       if (drag3d.active) {
+        const movedItem = drag3d.item;
+        const wasMoved = drag3d.moved;
         drag3d.active = false;
+        drag3d.item = null;
         controls.enabled = true;
-        if (drag3d.moved) {
+        canvas3d.style.cursor = 'grab';
+        if (wasMoved) {
+          if (movedItem && ITEM_CATALOG[movedItem.type]?.wallMount) {
+            rebuild3DScene();
+          }
           pushHistory();
           updateRightPanel();
         }
-        drag3d.item = null;
+        return;
+      }
+
+      // カメラを回さずに空間や床を単発クリックした場合は選択解除（または部屋選択）
+      if (drag3d.clickedEmpty) {
+        drag3d.clickedEmpty = false;
+        const dist = Math.hypot(e.clientX - drag3d.downScreenX, e.clientY - drag3d.downScreenY);
+        if (dist < 5 && state.interactMode === 'edit') {
+          updatePointerNDC(e);
+          raycaster.setFromCamera(pointerNDC, camera);
+          const roomHits = !state.lockRooms ? raycaster.intersectObjects(roomGroup.children, false) : [];
+          if (roomHits.length > 0 && roomHits[0].object.userData.roomId) {
+            state.selectedKind = 'room';
+            state.selectedId = roomHits[0].object.userData.roomId;
+          } else {
+            state.selectedKind = null;
+            state.selectedId = null;
+          }
+          render2D();
+          updateSelectionVisuals3D();
+          updateRightPanel();
+        }
       }
     });
 
@@ -1476,7 +1783,6 @@
         const vx = camPos.x - m.userData.cx;
         const vz = camPos.z - m.userData.cz;
         const dot = vx * m.userData.nx + vz * m.userData.nz;
-        // カメラが手前側（外壁法線側）から見ている壁を隠す
         const distCam = Math.hypot(camPos.x - tgt.x, camPos.z - tgt.z);
         m.visible = !(dot > 40 && distCam > 220);
       }
@@ -1497,12 +1803,14 @@
       document.getElementById('cameraModeBanner').classList.toggle('hidden', isEdit);
       document.getElementById('leftPanel').classList.toggle('opacity-40', !isEdit);
       document.getElementById('leftPanel').classList.toggle('pointer-events-none', !isEdit);
+      canvas3d.style.cursor = 'default';
       if (!isEdit) {
         state.selectedId = null;
         state.selectedKind = null;
-        render2D();
-        updateRightPanel();
       }
+      render2D();
+      updateSelectionVisuals3D();
+      updateRightPanel();
     }
 
     function setViewMode(mode) {
@@ -1513,7 +1821,8 @@
       p3.classList.toggle('hidden', mode === '2d');
 
       ['2d', 'split', '3d'].forEach(m => {
-        const btn = document.getElementById('view' + m + 'Btn');
+        const btn = document.getElementById('view' + (m === 'split' ? 'Split' : m) + 'Btn');
+        if (!btn) return;
         btn.className = (m === mode)
           ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
           : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600';
@@ -1540,6 +1849,7 @@
         state.selectedKind = null;
         state.selectedId = null;
         render2D();
+        updateSelectionVisuals3D();
         updateRightPanel();
       }
     }
@@ -1593,7 +1903,7 @@
         id: nextId('rm'),
         type: typeKey,
         name: rt.name.split('(')[0],
-        x: c.x - 150, y: c.y - 120, w: 300, h: 240
+        x: c.x - 160, y: c.y - 130, w: 320, h: 260
       };
       state.rooms.push(newRoom);
       state.selectedKind = 'room';
@@ -1634,7 +1944,7 @@
 
       if (!state.selectedId || !state.selectedKind) {
         titleEl.textContent = '選択中のアイテム';
-        contentEl.innerHTML = 'キャンバス上の家具や部屋をクリックすると、サイズ・回転・カラー・浮き高さを調整できます。';
+        contentEl.innerHTML = 'キャンバス上の家具や部屋をクリックすると、3D上でシアン枠とマーカーで強調表示され、サイズ・回転・カラー・浮き高さを調整できます。';
         return;
       }
 
@@ -1642,10 +1952,10 @@
         const it = state.items.find(x => x.id === state.selectedId);
         if (!it) return;
         const cat = ITEM_CATALOG[it.type] || { name: it.type };
-        titleEl.textContent = '🪑 ' + cat.name;
+        titleEl.textContent = '✨ 選択中: ' + cat.name;
         const swatches = SWATCH_COLORS.map(c => `
           <button type="button" onclick="updateSelectedItem('color','${c}')"
-            class="w-5 h-5 rounded-full border ${it.color === c ? 'ring-2 ring-indigo-600 border-white' : 'border-slate-300'}"
+            class="w-5 h-5 rounded-full border ${it.color === c ? 'ring-2 ring-cyan-500 border-white' : 'border-slate-300'}"
             style="background:${c}"></button>
         `).join('');
 
@@ -1685,7 +1995,7 @@
       } else if (state.selectedKind === 'room') {
         const rm = state.rooms.find(x => x.id === state.selectedId);
         if (!rm) return;
-        titleEl.textContent = '🏠 部屋: ' + rm.name;
+        titleEl.textContent = '🏠 選択中の部屋: ' + rm.name;
         const typeOpts = Object.entries(ROOM_TYPES).map(([k, v]) =>
           `<option value="${k}" ${rm.type === k ? 'selected' : ''}>${escapeHtml(v.name)}</option>`
         ).join('');
@@ -1737,7 +2047,11 @@
       if (!it) return;
       it.rot = ((it.rot || 0) + delta + 360) % 360;
       pushHistory();
-      syncSingleItem3D(it);
+      if (ITEM_CATALOG[it.type]?.wallMount) rebuild3DScene();
+      else {
+        syncSingleItem3D(it);
+        updateSelectionVisuals3D();
+      }
       render2D();
       updateRightPanel();
     }
@@ -1745,7 +2059,7 @@
     function duplicateSelected() {
       const it = state.items.find(x => x.id === state.selectedId);
       if (!it) return;
-      const copy = { ...it, id: nextId('it'), x: it.x + 30, y: it.y + 30 };
+      const copy = { ...it, id: nextId('it'), x: it.x + 35, y: it.y + 35 };
       state.items.push(copy);
       state.selectedId = copy.id;
       pushHistory();
@@ -1841,14 +2155,14 @@
 
     function setQuickEyeLevel() {
       const c = getSceneCenter();
-      camera.position.set(c.x + 180, 145, c.y + 240);
+      camera.position.set(c.x + 200, 145, c.y + 260);
       controls.target.set(c.x - 60, 110, c.y - 40);
       controls.update();
     }
 
     function setQuickBirdView() {
       const c = getSceneCenter();
-      camera.position.set(c.x, 760, c.y + 680);
+      camera.position.set(c.x, 820, c.y + 740);
       controls.target.set(c.x, 40, c.y);
       controls.update();
     }
@@ -1890,7 +2204,7 @@
       recallCamSlot(0);
     }
 
-    // 保存・出力機能
+    // 保存・出力機能（3D保存時は選択枠・発光ハイライトを一時オフにしてクリーンに出力）
     function export2DPNG() {
       const off = document.createElement('canvas');
       off.width = 1600 * 2;
@@ -1916,17 +2230,30 @@
     function export3DPNG() {
       const trans = document.getElementById('transparentBgChk').checked;
       const prevBg = scene.background;
+      const prevSelId = state.selectedId;
+      const prevSelKind = state.selectedKind;
+
+      // 保存画像に選択ギズモや自己発光が写り込まないよう一時解除
+      state.selectedId = null;
+      state.selectedKind = null;
+      updateSelectionVisuals3D();
+
       if (trans) {
         scene.background = null;
         renderer.setClearAlpha(0);
       }
       renderer.render(scene, camera);
       const url = canvas3d.toDataURL('image/png');
+
       if (trans) {
         scene.background = prevBg;
         renderer.setClearAlpha(1);
-        renderer.render(scene, camera);
       }
+      state.selectedId = prevSelId;
+      state.selectedKind = prevSelKind;
+      updateSelectionVisuals3D();
+      renderer.render(scene, camera);
+
       const a = document.createElement('a');
       a.href = url;
       a.download = 'roomstudio_3d.png';
@@ -1955,6 +2282,8 @@
           state.items = data.items || [];
           state.wallHeight = data.wallHeight || 250;
           if (Array.isArray(data.camSlots)) state.camSlots = data.camSlots;
+          state.selectedId = null;
+          state.selectedKind = null;
           pushHistory();
           rebuild3DScene();
           fit2DToScene();
@@ -1969,11 +2298,16 @@
       e.target.value = '';
     }
 
-    // キーボードショートカット
+    // キーボードショートカット（Rキーでの素早い90度回転・Esc選択解除も追加）
     window.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+      if (e.key.toLowerCase() === 'r' && state.selectedKind === 'item') { e.preventDefault(); rotateSelected(90); }
+      if (e.key === 'Escape') {
+        state.selectedId = null; state.selectedKind = null;
+        render2D(); updateSelectionVisuals3D(); updateRightPanel();
+      }
       if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedId) { e.preventDefault(); deleteSelected(); }
     });
 
@@ -1989,10 +2323,17 @@
     }
     window.addEventListener('resize', handleResize);
 
-    function animate() {
+    function animate(now = 0) {
       requestAnimationFrame(animate);
       controls.update();
       updateWallCutaway();
+
+      // 3D選択中マーカーのアニメーション（上下フロート＋回転）
+      if (selectionBeacon) {
+        selectionBeacon.rotation.y = now * 0.003;
+        selectionBeacon.position.y = selectionBeacon.userData.baseY + Math.sin(now * 0.006) * 6;
+      }
+
       renderer.render(scene, camera);
     }
 
