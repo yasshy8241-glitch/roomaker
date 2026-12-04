@@ -31,61 +31,78 @@
 <body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
 
   <!-- 上部ツールバー -->
-  <header class="bg-white border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center gap-2 z-20 shrink-0 shadow-sm">
-    <div class="font-extrabold text-sm text-indigo-600 flex items-center gap-1.5 mr-1">
+  <header class="bg-white border-b border-slate-200 px-3 py-1.5 flex flex-wrap items-center gap-1.5 z-20 shrink-0 shadow-sm">
+    <div class="font-extrabold text-sm text-indigo-600 flex items-center gap-1 mr-1">
       <span class="text-base">🏠</span>
       <span>RoomStudio 3D</span>
     </div>
 
-    <!-- 編集モード vs 撮影専用モード切替 -->
+    <!-- 操作モード切替（編集 / 部屋ドロー / 撮影専用） -->
     <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-      <button id="modeEditBtn" type="button" onclick="setInteractMode('edit')" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm">
-        🖱️ 編集・選択
+      <button id="modeEditBtn" type="button" onclick="setInteractMode('edit')" class="px-2 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm">
+        🖱️ 選択・編集
       </button>
-      <button id="modeCamBtn" type="button" onclick="setInteractMode('camera')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900">
-        📷 撮影・視点のみ
+      <button id="modeDrawBtn" type="button" onclick="setInteractMode('draw_room')" class="px-2 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900" title="2D画面をドラッグして自由なサイズの部屋を作成">
+        ➕ 部屋を描く
+      </button>
+      <button id="modeCamBtn" type="button" onclick="setInteractMode('camera')" class="px-2 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900">
+        📷 撮影のみ
       </button>
     </div>
 
     <!-- 表示画面切替 -->
     <div class="inline-flex bg-slate-100 p-0.5 rounded-lg border border-slate-200">
-      <button id="view2dBtn" type="button" onclick="setViewMode('2d')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600">2D図面</button>
-      <button id="viewSplitBtn" type="button" onclick="setViewMode('split')" class="px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm">2D/3D分割</button>
-      <button id="view3dBtn" type="button" onclick="setViewMode('3d')" class="px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600">3Dスタジオ</button>
+      <button id="view2dBtn" type="button" onclick="setViewMode('2d')" class="px-2 py-1 rounded-md text-xs font-bold transition text-slate-600">2D</button>
+      <button id="viewSplitBtn" type="button" onclick="setViewMode('split')" class="px-2 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm">2D/3D</button>
+      <button id="view3dBtn" type="button" onclick="setViewMode('3d')" class="px-2 py-1 rounded-md text-xs font-bold transition text-slate-600">3D</button>
     </div>
 
-    <!-- サンプル間取り選択 -->
-    <select id="presetSelect" onchange="loadPreset(this.value)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer">
+    <!-- 1から作成・簡易テンプレ ＆ AI間取り生成ボタン -->
+    <button type="button" onclick="openStarterModal()" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition shadow-sm">
+      ✏️ 1から作成・テンプレ
+    </button>
+    <button type="button" onclick="openAIModal()" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white text-xs font-bold transition shadow-sm">
+      ✨ AI間取り生成
+    </button>
+
+    <!-- 完成サンプル間取り選択 -->
+    <select id="presetSelect" onchange="if(this.value) loadPreset(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 cursor-pointer">
+      <option value="" disabled>📂 完成サンプル間取り...</option>
       <option value="single_man">① 男性の一人暮らし (1LDK)</option>
       <option value="couple_20s" selected>② 20代カップル二人暮らし (1LDK)</option>
       <option value="family_30s">③ 30代夫婦＋お子様1人 (2LDK)</option>
       <option value="detached_house">④ 庭・駐車場付き一軒家 (戸建て)</option>
     </select>
 
-    <!-- 2Dラベル表示切替 -->
-    <select id="labelModeSelect" onchange="setLabelMode(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer" title="2D画面の文字表示切り替え">
-      <option value="all">🏷️ 文字: すべて(重なり防止)</option>
-      <option value="rooms">🏷️ 文字: 部屋名のみ</option>
-      <option value="off">🏷️ 文字: OFF</option>
-    </select>
+    <!-- 天井 ON/OFF 切替 -->
+    <button id="ceilingBtn" type="button" onclick="toggleCeiling()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition" title="3Dの天井表示をON/OFFします">
+      ⬜ 天井: OFF
+    </button>
 
     <!-- 3D壁カット切替 -->
     <select id="cutawaySelect" onchange="setCutawayMode(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer" title="手前の壁の自動カット設定">
-      <option value="exterior" selected>🧱 手前の外壁のみカット</option>
-      <option value="all">🧱 手前の全壁カット</option>
+      <option value="exterior" selected>🧱 外壁カット</option>
+      <option value="all">🧱 全壁カット</option>
       <option value="off">🧱 壁カットOFF</option>
     </select>
 
+    <!-- 2Dラベル表示切替 -->
+    <select id="labelModeSelect" onchange="setLabelMode(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer">
+      <option value="all">🏷️ 文字: すべて</option>
+      <option value="rooms">🏷️ 部屋名のみ</option>
+      <option value="off">🏷️ 文字OFF</option>
+    </select>
+
     <!-- 部屋ロック -->
-    <button id="lockRoomBtn" type="button" onclick="toggleRoomLock()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+    <button id="lockRoomBtn" type="button" onclick="toggleRoomLock()" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
       🔓 部屋ロック
     </button>
 
-    <div class="ml-auto flex items-center gap-1.5">
+    <div class="ml-auto flex items-center gap-1">
       <button type="button" onclick="undo()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold" title="元に戻す (Ctrl+Z)">↩</button>
       <button type="button" onclick="redo()" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold" title="やり直す (Ctrl+Y)">↪</button>
-      <button type="button" onclick="export2DPNG()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">📐 2D保存</button>
-      <button type="button" onclick="export3DPNG()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">📸 3D保存</button>
+      <button type="button" onclick="export2DPNG()" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">📐 2D保存</button>
+      <button type="button" onclick="export3DPNG()" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">📸 3D保存</button>
       <button type="button" onclick="saveJSON()" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold" title="JSON保存">💾</button>
       <button type="button" onclick="document.getElementById('jsonFileInput').click()" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold" title="JSON読込">📂</button>
       <input type="file" id="jsonFileInput" accept=".json" class="hidden" onchange="loadJSONFile(event)">
@@ -108,10 +125,17 @@
         📷 撮影・視点専用モード中（家具と部屋はロックされ、アングル・ズームのみ調整できます）
       </div>
 
+      <!-- 部屋ドローモード中バナー -->
+      <div id="drawRoomBanner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 bg-indigo-600/95 text-white px-3.5 py-1.5 rounded-full text-xs font-bold shadow-md z-20 flex items-center gap-2">
+        <span>✏️ 2D画面をドラッグして部屋を描画：</span>
+        <select id="drawRoomTypeSelect" class="bg-white text-slate-800 rounded px-2 py-0.5 text-xs font-bold"></select>
+        <button type="button" onclick="setInteractMode('edit')" class="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded text-[11px]">完了</button>
+      </div>
+
       <!-- 2Dペイン -->
       <div id="pane2d" class="flex-1 relative h-full bg-slate-50 overflow-hidden">
-        <div id="badge2d" class="absolute top-2.5 left-2.5 bg-slate-900/75 text-white px-2.5 py-1 rounded-full text-[11px] font-semibold pointer-events-none z-10">
-          2D編集（クリック選択 / ハンドル伸縮 / 右ドラッグ移動）
+        <div id="badge2d" class="absolute bottom-2.5 left-2.5 bg-slate-900/75 text-white px-2.5 py-1 rounded-full text-[11px] font-semibold pointer-events-none z-10">
+          2D図面（クリック選択 / 四隅ハンドルで部屋伸縮 / 右ドラッグで画面移動）
         </div>
         <canvas id="canvas2d"></canvas>
       </div>
@@ -119,7 +143,7 @@
       <!-- 3Dペイン -->
       <div id="pane3d" class="flex-1 relative h-full bg-sky-100 border-l border-slate-300 overflow-hidden">
         <div id="badge3d" class="absolute top-2.5 left-2.5 bg-slate-900/75 text-white px-2.5 py-1 rounded-full text-[11px] font-semibold pointer-events-none z-10">
-          3Dスタジオ（クリックで選択ハイライト / ドラッグ移動 / 空間ドラッグ回転）
+          3Dスタジオ（クリック選択 / ドラッグ移動 / Rキー90°回転）
         </div>
         <canvas id="canvas3d"></canvas>
 
@@ -135,7 +159,7 @@
             <button type="button" onclick="saveCurrentToActiveSlot()" class="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold ml-1" title="現在のアングルを選択中番号に上書き保存">📌記憶</button>
           </div>
           <div class="bg-white/90 backdrop-blur px-2 py-1 rounded-xl border border-slate-200 shadow-sm flex items-center gap-1 pointer-events-auto">
-            <button type="button" onclick="setQuickEyeLevel()" class="px-2 py-0.5 rounded-md hover:bg-slate-100 text-[11px] font-bold text-slate-700">👁️ 目線(145cm)</button>
+            <button type="button" onclick="setQuickEyeLevel()" class="px-2 py-0.5 rounded-md hover:bg-slate-100 text-[11px] font-bold text-slate-700">👁️ 室内目線(145cm)</button>
             <button type="button" onclick="setQuickBirdView()" class="px-2 py-0.5 rounded-md hover:bg-slate-100 text-[11px] font-bold text-slate-700">🦅 全体俯瞰</button>
           </div>
         </div>
@@ -148,13 +172,13 @@
       <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50">
         <div id="selTitle" class="text-xs font-bold text-slate-800 mb-2">選択中のアイテム</div>
         <div id="selContent" class="text-[11px] text-slate-500 leading-relaxed">
-          キャンバス上の家具や部屋をクリックすると、サイズ・回転・カラー・浮き高さを調整できます。
+          キャンバス上の家具や部屋をクリックすると、サイズ・回転・カラー・壁の開口設定などを編集できます。
         </div>
       </div>
 
-      <!-- 3D照明・カメラ設定ボックス -->
+      <!-- 3D照明・天井・カメラ設定ボックス -->
       <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50 space-y-2.5">
-        <div class="text-xs font-bold text-slate-800">🎬 3D照明・カメラ・透過出力</div>
+        <div class="text-xs font-bold text-slate-800">🎬 3D空間・天井・カメラ設定</div>
         <div class="flex items-center justify-between gap-1 text-xs">
           <span class="text-slate-500 font-semibold">時間帯</span>
           <div class="inline-flex bg-slate-200 p-0.5 rounded-lg">
@@ -162,6 +186,13 @@
             <button id="lightSunset" type="button" onclick="setLighting('sunset')" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600">🌇夕方</button>
             <button id="lightNight" type="button" onclick="setLighting('night')" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600">🌙夜</button>
           </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500 font-semibold">天井表示</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-slate-700">
+            <input type="checkbox" id="ceilingSideChk" onchange="toggleCeiling(this.checked)" class="rounded text-indigo-600">
+            <span>天井とシーリング照明を表示</span>
+          </label>
         </div>
         <div class="flex items-center justify-between gap-2 text-xs">
           <span class="text-slate-500 font-semibold w-16">画角FOV</span>
@@ -177,11 +208,133 @@
           <input type="checkbox" id="transparentBgChk" class="rounded text-indigo-600">
           <span>3D画像保存時に背景を透過(PNG)</span>
         </label>
-        <p class="text-[11px] text-slate-500 leading-snug pt-1 border-t border-slate-200">
-          💡 資料用背景を撮るときは上部<b>「📷 撮影・視点のみ」</b>にすると、家具を誤って動かさずアングル調整に集中できます。
-        </p>
       </div>
     </aside>
+  </div>
+
+  <!-- モーダル1：1から自由作成 ＆ 簡易ベーステンプレート選択 -->
+  <div id="starterModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="font-bold text-sm text-slate-800 flex items-center gap-2">
+          <span>✏️</span>
+          <span>自分で間取りを作る（白紙スタート / 簡易ベーステンプレート）</span>
+        </div>
+        <button type="button" onclick="closeStarterModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">✕</button>
+      </div>
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          何もない状態から部屋を描いて作るか、<b>家具なしの簡易ベース枠</b>を選んで自分好みに部屋サイズ変更・家具配置ができます。
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <button type="button" onclick="startCustomMode('blank')" class="p-3.5 rounded-xl border-2 border-dashed border-indigo-300 hover:border-indigo-600 hover:bg-indigo-50/50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">📄</span>
+            <span class="text-xs font-bold text-indigo-700">完全な白紙から作成</span>
+            <span class="text-[11px] text-slate-500 leading-snug">すべて空の状態から「➕部屋を描く」ツールで自由に設計します</span>
+          </button>
+          <button type="button" onclick="startCustomMode('studio_1r')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-slate-50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">🟦</span>
+            <span class="text-xs font-bold text-slate-800">ワンルーム・1K 枠</span>
+            <span class="text-[11px] text-slate-500 leading-snug">玄関・水回り・8畳洋室・バルコニーのシンプル枠（家具なし）</span>
+          </button>
+          <button type="button" onclick="startCustomMode('ldk_1ldk')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-slate-50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">📐</span>
+            <span class="text-xs font-bold text-slate-800">1LDK ベーシック枠</span>
+            <span class="text-[11px] text-slate-500 leading-snug">広めのLDK＋個室1部屋＋水回り一式の標準枠（家具なし）</span>
+          </button>
+          <button type="button" onclick="startCustomMode('ldk_lshape')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-slate-50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">コーナー</span>
+            <span class="text-xs font-bold text-slate-800">L字型LDK スタジオ枠</span>
+            <span class="text-[11px] text-slate-500 leading-snug">リビングとダイニングがL字に繋がる背景撮影向け大空間（家具なし）</span>
+          </button>
+          <button type="button" onclick="startCustomMode('family_2ldk')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-slate-50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">🏘️</span>
+            <span class="text-xs font-bold text-slate-800">2LDK ファミリー枠</span>
+            <span class="text-[11px] text-slate-500 leading-snug">LDK＋洋室2部屋＋浴室・洗面・トイレの枠（家具なし）</span>
+          </button>
+          <button type="button" onclick="startCustomMode('house_plot')" class="p-3.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-slate-50 text-left transition flex flex-col gap-1.5">
+            <span class="text-2xl">🏡</span>
+            <span class="text-xs font-bold text-slate-800">庭・駐車場付き戸建て枠</span>
+            <span class="text-[11px] text-slate-500 leading-snug">芝生ガーデン・ウッドデッキ・駐車場付きの1階枠（家具なし）</span>
+          </button>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+          <div class="font-bold text-slate-700">💡 自由編集のコツ</div>
+          <div>・上部<b>「➕ 部屋を描く」</b>を選ぶと、2D画面で四角くドラッグするだけで新しい部屋を追加できます。</div>
+          <div>・部屋同士をくっつけて配置すると自動で壁・ドア開口が計算されます。右パネルで<b>「間の壁をなくす(開口)」</b>も切り替え可能です。</div>
+          <div>・今ある間取りの<b>家具だけ全消去</b>したい場合は <button type="button" onclick="clearOnlyItems(); closeStarterModal();" class="underline font-bold text-rose-600 hover:text-rose-700">こちら（家具のみ全クリア）</button> を押してください。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- モーダル2：AI間取り自動生成 -->
+  <div id="aiModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-violet-600 to-indigo-600 text-white">
+        <div class="font-bold text-sm flex items-center gap-2">
+          <span>✨</span>
+          <span>AI 間取り＆インテリア自動生成</span>
+        </div>
+        <button type="button" onclick="closeAIModal()" class="text-white/80 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <div class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">どんな部屋・間取りを作りたいですか？（自由記述）</label>
+          <textarea id="aiPromptInput" rows="3" placeholder="例：在宅ワーク用のL字PCデスクがある北欧風1LDK。リビングは広めで観葉植物とビーズクッションを置きたい。" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs leading-relaxed"></textarea>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">
+            <button type="button" onclick="setAIPromptSample('配信・ゲーム部屋があるモダンな1LDK。L字PCデスクとゲーミングチェア、リビングに大型TVとソファ')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 text-[11px]">🎮 ゲーム・配信1LDK</button>
+            <button type="button" onclick="setAIPromptSample('ナチュラル北欧カフェ風の二人暮らし1LDK。対面キッチンと丸カフェテーブル、観葉植物たっぷり')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 text-[11px]">☕ 北欧カフェ風1LDK</button>
+            <button type="button" onclick="setAIPromptSample('和室が隣接した開放的な戸建て2LDK。庭とウッドデッキ、駐車場にSUV、アイランドキッチン')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 text-[11px]">🏡 和室・庭付き戸建て</button>
+            <button type="button" onclick="setAIPromptSample('子育てファミリー向け広々2LDK。キッズマットとおもちゃ棚、4人掛けダイニングとL字ソファ')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-600 hover:text-indigo-700 border border-slate-200 text-[11px]">🧸 ファミリー2LDK</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <label class="block">
+            <span class="font-bold text-slate-700 block mb-1">間取り規模</span>
+            <select id="aiLayoutScale" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="auto" selected>おまかせ(自動判定)</option>
+              <option value="1r">ワンルーム / 1K</option>
+              <option value="1ldk">1LDK（単身〜2人）</option>
+              <option value="2ldk">2LDK（ファミリー）</option>
+              <option value="house">庭・駐車場付 戸建て</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-bold text-slate-700 block mb-1">インテリアテイスト</span>
+            <select id="aiStyleSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="natural" selected>ナチュラル北欧</option>
+              <option value="modern">ダーク・モダン</option>
+              <option value="japandi">和モダン・ジャパンディ</option>
+              <option value="pop">明るいポップ・カラフル</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="font-bold text-slate-700 block mb-1">家具の配置</span>
+            <select id="aiFurnishMode" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+              <option value="full" selected>家具・建具も自動配置</option>
+              <option value="doors_only">部屋と窓・扉のみ</option>
+            </select>
+          </label>
+        </div>
+
+        <details class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+          <summary class="cursor-pointer font-bold text-slate-600 select-none">🔑 外部Gemini API連携（任意・未入力なら内蔵AIロジックで即時生成）</summary>
+          <div class="mt-2 space-y-1.5">
+            <input type="password" id="geminiApiKeyInput" placeholder="AIza... (Gemini APIキーを入力するとLLMが直接座標設計します)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-mono text-[11px]">
+            <p class="text-[10px] text-slate-500">※APIキーが空欄のままでも、プロンプトのキーワード（書斎・和室・アイランドキッチン・庭・キッズ等）を解析して内蔵ジェネレーターが通路幅を確保した間取りを即座に生成します。</p>
+          </div>
+        </details>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeAIModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-bold text-slate-600">キャンセル</button>
+          <button id="aiGenerateBtn" type="button" onclick="runAIGeneration()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md flex items-center gap-1.5">
+            <span>✨ この条件で間取りを生成</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- トースト通知領域 -->
@@ -217,7 +370,7 @@
       setTimeout(() => {
         el.style.opacity = '0';
         setTimeout(() => el.remove(), 300);
-      }, 2200);
+      }, 2400);
     }
 
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -232,7 +385,7 @@
     }
 
     // =========================================================================
-    // カタログ定義（扉・家具の寸法を実寸モジュールに適正化）
+    // カタログ定義
     // =========================================================================
     const ROOM_TYPES = {
       oak:      { name: '洋室・LDK(オーク)', color: '#e9cfa8', enclosed: true, pattern: 'wood' },
@@ -259,7 +412,6 @@
       { id: 'decor',   label: '🌿 家電・雑貨' }
     ];
 
-    // 回転規約: rot=0 は南(+Y/+Z)が正面、rot=90 は西(-X)、rot=180 は北(-Y/-Z)、rot=270 は東(+X)が正面
     const ITEM_CATALOG = {
       door_in:      { cat: 'doors', name: '室内開き戸(78cm)', icon: '🚪', w: 78, d: 16, h: 205, color: '#9a6b44', kind: 'door', wallMount: true },
       door_slide:   { cat: 'doors', name: '室内片引き戸(82cm)', icon: '🥅', w: 82, d: 16, h: 205, color: '#b0845c', kind: 'slide_door', wallMount: true },
@@ -331,11 +483,120 @@
       '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6'
     ];
 
-    // =========================================================================
-    // 動線・通路余白(80〜120cm+)・扉クリアランスを徹底検証した4種プリセット
-    // =========================================================================
+    // 自由編集用の家具なし簡易ベーステンプレート
+    const STARTER_TEMPLATES = {
+      blank: { wallHeight: 250, rooms: [], items: [] },
+      studio_1r: {
+        wallHeight: 250,
+        rooms: [
+          { type: 'hall',    name: '玄関・廊下',     x: 0,   y: 0,   w: 170, h: 210 },
+          { type: 'tile',    name: '洗面・トイレ',   x: 170, y: 0,   w: 160, h: 210 },
+          { type: 'bath_fl', name: '浴室',           x: 330, y: 0,   w: 170, h: 210 },
+          { type: 'oak',     name: 'メイン洋室(9畳)',x: 0,   y: 210, w: 500, h: 340 },
+          { type: 'balcony', name: 'バルコニー',     x: 0,   y: 550, w: 500, h: 105 }
+        ],
+        items: [
+          { type: 'door_ent',  x: 85,  y: 0,   rot: 0 },
+          { type: 'door_in',   x: 85,  y: 210, rot: 0 },
+          { type: 'door_slide',x: 170, y: 145, rot: 90 },
+          { type: 'door_slide',x: 330, y: 145, rot: 90 },
+          { type: 'win_large', x: 250, y: 550, rot: 180, w: 200 }
+        ]
+      },
+      ldk_1ldk: {
+        wallHeight: 250,
+        rooms: [
+          { type: 'hall',    name: '玄関・廊下',     x: 0,   y: 0,   w: 220, h: 220 },
+          { type: 'tile',    name: 'トイレ',         x: 220, y: 0,   w: 130, h: 220 },
+          { type: 'tile',    name: '洗面室',         x: 350, y: 0,   w: 200, h: 220 },
+          { type: 'bath_fl', name: '浴室',           x: 550, y: 0,   w: 190, h: 220 },
+          { type: 'closet',  name: 'WIC',            x: 740, y: 0,   w: 180, h: 220 },
+          { type: 'oak',     name: 'LDK (14畳)',     x: 0,   y: 220, w: 580, h: 380 },
+          { type: 'carpet',  name: '洋室 (6.5畳)',   x: 580, y: 220, w: 340, h: 380 },
+          { type: 'balcony', name: 'バルコニー',     x: 0,   y: 600, w: 920, h: 115 }
+        ],
+        items: [
+          { type: 'door_ent',     x: 105, y: 0,   rot: 0 },
+          { type: 'door_in',      x: 110, y: 220, rot: 0 },
+          { type: 'door_in',      x: 220, y: 155, rot: 270 },
+          { type: 'door_slide',   x: 430, y: 220, rot: 180 },
+          { type: 'door_slide',   x: 550, y: 150, rot: 90 },
+          { type: 'door_slide_w', x: 580, y: 340, rot: 90 },
+          { type: 'door_slide',   x: 820, y: 220, rot: 180 },
+          { type: 'win_large',    x: 260, y: 600, rot: 180, w: 210 },
+          { type: 'win_large',    x: 750, y: 600, rot: 180, w: 180 }
+        ]
+      },
+      ldk_lshape: {
+        wallHeight: 260,
+        rooms: [
+          { type: 'oak',     name: 'リビングゾーン',     x: 0,   y: 0,   w: 520, h: 580, openEdges: { e: true } },
+          { type: 'oak',     name: 'ダイニングキッチン', x: 520, y: 220, w: 380, h: 360, openEdges: { w: true } },
+          { type: 'hall',    name: '玄関ホール',         x: 520, y: 0,   w: 190, h: 220 },
+          { type: 'tile',    name: '水回り・洗面',       x: 710, y: 0,   w: 190, h: 220 },
+          { type: 'balcony', name: 'ワイドテラス',       x: 0,   y: 580, w: 900, h: 120 }
+        ],
+        items: [
+          { type: 'door_ent',  x: 615, y: 0,   rot: 0 },
+          { type: 'door_in',   x: 615, y: 220, rot: 0 },
+          { type: 'door_slide',x: 710, y: 140, rot: 90 },
+          { type: 'win_large', x: 240, y: 580, rot: 180, w: 220 },
+          { type: 'win_large', x: 700, y: 580, rot: 180, w: 200 },
+          { type: 'win_mid',   x: 0,   y: 260, rot: 270, w: 150 }
+        ]
+      },
+      family_2ldk: {
+        wallHeight: 250,
+        rooms: [
+          { type: 'oak',     name: '洋室A (6畳)',    x: 0,   y: 0,   w: 310, h: 250 },
+          { type: 'hall',    name: '玄関・廊下',     x: 310, y: 0,   w: 180, h: 250 },
+          { type: 'tile',    name: 'トイレ',         x: 490, y: 0,   w: 130, h: 250 },
+          { type: 'tile',    name: '洗面脱衣室',     x: 620, y: 0,   w: 210, h: 250 },
+          { type: 'bath_fl', name: '浴室',           x: 830, y: 0,   w: 230, h: 250 },
+          { type: 'oak',     name: 'LDK (17畳)',     x: 0,   y: 250, w: 720, h: 410 },
+          { type: 'carpet',  name: '主寝室 (7畳)',   x: 720, y: 250, w: 340, h: 410 },
+          { type: 'balcony', name: '南バルコニー',   x: 0,   y: 660, w: 1060, h: 120 }
+        ],
+        items: [
+          { type: 'door_ent',     x: 400, y: 0,   rot: 0 },
+          { type: 'door_in',      x: 310, y: 185, rot: 90 },
+          { type: 'door_in',      x: 490, y: 185, rot: 270 },
+          { type: 'door_in',      x: 400, y: 250, rot: 0 },
+          { type: 'door_slide',   x: 685, y: 250, rot: 180 },
+          { type: 'door_slide',   x: 830, y: 175, rot: 90 },
+          { type: 'door_slide_w', x: 720, y: 365, rot: 90 },
+          { type: 'win_large',    x: 220, y: 660, rot: 180, w: 220 },
+          { type: 'win_large',    x: 550, y: 660, rot: 180, w: 200 },
+          { type: 'win_large',    x: 890, y: 660, rot: 180, w: 190 }
+        ]
+      },
+      house_plot: {
+        wallHeight: 260,
+        rooms: [
+          { type: 'carport',  name: '駐車場スペース', x: 0,   y: 0,   w: 330, h: 640 },
+          { type: 'porch',    name: '玄関ポーチ',     x: 330, y: 0,   w: 210, h: 85  },
+          { type: 'garden',   name: 'お庭(天然芝)',   x: 0,   y: 640, w: 1240, h: 280 },
+          { type: 'wooddeck', name: 'ウッドデッキ',   x: 360, y: 640, w: 500, h: 145 },
+          { type: 'hall',     name: '玄関ホール',     x: 330, y: 85,  w: 320, h: 200 },
+          { type: 'tile',     name: 'トイレ・洗面',   x: 650, y: 85,  w: 350, h: 200 },
+          { type: 'bath_fl',  name: '浴室',           x: 1000,y: 85,  w: 240, h: 200 },
+          { type: 'oak',      name: '1階 大空間LDK',  x: 330, y: 285, w: 610, h: 355, openEdges: { e: true } },
+          { type: 'tatami',   name: '続き間和室',     x: 940, y: 285, w: 300, h: 355, openEdges: { w: true } }
+        ],
+        items: [
+          { type: 'door_ent',  x: 420, y: 85,  rot: 0 },
+          { type: 'door_in',   x: 430, y: 285, rot: 0 },
+          { type: 'door_slide',x: 800, y: 285, rot: 180 },
+          { type: 'door_slide',x: 1000,y: 195, rot: 90 },
+          { type: 'win_large', x: 500, y: 640, rot: 180, w: 220 },
+          { type: 'win_large', x: 780, y: 640, rot: 180, w: 200 },
+          { type: 'win_shoji', x: 1240,y: 460, rot: 90,  w: 160 }
+        ]
+      }
+    };
+
+    // 完成サンプル間取り4種
     const PRESETS = {
-      // ① 男性の一人暮らし (ゆとり1LDK: 900×630 + バルコニー)
       single_man: {
         wallHeight: 250,
         rooms: [
@@ -350,7 +611,6 @@
           { id: 'r9', type: 'balcony', name: 'バルコニー',     x: 0,   y: 630, w: 900, h: 115 }
         ],
         items: [
-          // 建具（扉の開閉先に家具ゼロ）
           { type: 'door_ent',     x: 95,  y: 0,   rot: 0 },
           { type: 'shoebox',      x: 22,  y: 125, rot: 270, color: '#334155' },
           { type: 'door_in',      x: 250, y: 125, rot: 0,   w: 74 },
@@ -366,7 +626,6 @@
           { type: 'bookshelf',    x: 800, y: 24,  rot: 0,   w: 150, color: '#475569' },
           { type: 'win_large',    x: 245, y: 630, rot: 180, w: 210 },
           { type: 'win_large',    x: 755, y: 630, rot: 180, w: 175 },
-          // LDK（通路幅95cm以上、TVとソファ正対）
           { type: 'fridge_sm',    x: 280, y: 284, rot: 0,   color: '#1e293b' },
           { type: 'kit_wall',     x: 425, y: 286, rot: 0,   w: 200, color: '#334155' },
           { type: 'tv_board',     x: 28,  y: 490, rot: 270, color: '#3b2818' },
@@ -377,7 +636,6 @@
           { type: 'lamp_floor',   x: 42,  y: 375, rot: 0 },
           { type: 'guitar',       x: 42,  y: 595, rot: 230 },
           { type: 'plant_lg',     x: 515, y: 585, rot: 0 },
-          // 寝室・ワークスペース（ベッド横128cm通路）
           { type: 'bed_single',   x: 790, y: 405, rot: 90,  w: 115, color: '#334155' },
           { type: 'desk_work',    x: 596, y: 535, rot: 90,  w: 120, color: '#0f172a' },
           { type: 'pc_dual',      x: 586, y: 535, rot: 270, elev: 73 },
@@ -393,7 +651,6 @@
         ]
       },
 
-      // ② 20代カップル二人暮らし (広々1LDK: 1020×660 + バルコニー)
       couple_20s: {
         wallHeight: 250,
         rooms: [
@@ -424,13 +681,11 @@
           { type: 'win_large',    x: 185, y: 660, rot: 180, w: 210 },
           { type: 'win_large',    x: 515, y: 660, rot: 180, w: 190 },
           { type: 'win_large',    x: 850, y: 660, rot: 180, w: 190 },
-          // キッチン＆カフェダイニング（ソファ背面との間に90cmの中央通路）
           { type: 'cupboard',     x: 475, y: 266, rot: 0,   color: '#f8fafc' },
           { type: 'fridge_lg',    x: 605, y: 278, rot: 0,   color: '#f8fafc' },
           { type: 'kit_system',   x: 515, y: 425, rot: 0,   color: '#e9cfa8' },
           { type: 'coffee_set',   x: 445, y: 445, rot: 0,   elev: 86 },
           { type: 'cafe_round',   x: 515, y: 565, rot: 0,   color: '#d4a373' },
-          // リビング（TVボード東向き ⇔ ソファ西向き）
           { type: 'tv_board',     x: 28,  y: 495, rot: 270, color: '#c89d70' },
           { type: 'wall_art',     x: 8,   y: 495, rot: 270, elev: 145 },
           { type: 'rug_round',    x: 170, y: 495, rot: 0,   color: '#f5f5f4' },
@@ -439,7 +694,6 @@
           { type: 'yogibo_mini',  x: 165, y: 605, rot: 160, color: '#10b981' },
           { type: 'plant_lg',     x: 48,  y: 345, rot: 0 },
           { type: 'lamp_floor',   x: 48,  y: 615, rot: 0 },
-          // ベッドルーム（ベッド周囲105〜155cmのゆとり）
           { type: 'bed_double',   x: 905, y: 475, rot: 90,  color: '#e2e8f0' },
           { type: 'mirror_stand', x: 725, y: 275, rot: 330 },
           { type: 'plant_sm',     x: 975, y: 610, rot: 0 }
@@ -453,7 +707,6 @@
         ]
       },
 
-      // ③ 30代夫婦＋お子様1人 (ゆとり2LDK: 1120×680 + バルコニー)
       family_30s: {
         wallHeight: 250,
         rooms: [
@@ -484,17 +737,14 @@
           { type: 'win_large',    x: 225, y: 680, rot: 180, w: 220 },
           { type: 'win_large',    x: 590, y: 680, rot: 180, w: 210 },
           { type: 'win_large',    x: 940, y: 680, rot: 180, w: 200 },
-          // 子ども部屋（入口の開閉スペース完全確保）
           { type: 'bed_single',   x: 62,  y: 115, rot: 0,   color: '#38bdf8' },
           { type: 'desk_work',    x: 245, y: 38,  rot: 180 },
           { type: 'chair_dining', x: 245, y: 92,  rot: 0,   color: '#0ea5e9' },
           { type: 'bookshelf',    x: 155, y: 240, rot: 180, w: 90 },
-          // LDKキッチン＆ダイニング（中央に幅125cmの縦断通路）
           { type: 'cupboard',     x: 560, y: 286, rot: 0,   w: 170 },
           { type: 'fridge_lg',    x: 695, y: 298, rot: 0 },
           { type: 'kit_island',   x: 590, y: 448, rot: 0,   color: '#475569' },
           { type: 'dining_4p',    x: 590, y: 588, rot: 0 },
-          // LDKリビング＆キッズスペース（重なりゼロ）
           { type: 'tv_board',     x: 230, y: 286, rot: 0,   w: 180 },
           { type: 'air_purifier', x: 345, y: 282, rot: 0 },
           { type: 'rug_rect',     x: 230, y: 425, rot: 0,   w: 205, d: 140 },
@@ -504,7 +754,6 @@
           { type: 'kids_mat',     x: 58,  y: 595, rot: 0 },
           { type: 'yogibo_mini',  x: 62,  y: 475, rot: 300, color: '#ec4899' },
           { type: 'plant_lg',     x: 718, y: 630, rot: 0 },
-          // 主寝室
           { type: 'bed_double',   x: 1005,y: 495, rot: 90,  w: 160, color: '#cbd5e1' },
           { type: 'bookshelf',    x: 940, y: 282, rot: 0,   w: 120, color: '#9a6b44' }
         ],
@@ -517,7 +766,6 @@
         ]
       },
 
-      // ④ 庭・駐車場付き一軒家 (ゆとり戸建て: 1320×980)
       detached_house: {
         wallHeight: 260,
         rooms: [
@@ -533,7 +781,6 @@
           { id: 'h6', type: 'tatami',   name: '続き間和室(6畳)',          x: 1000, y: 300, w: 320,  h: 380, openEdges: { w: true } }
         ],
         items: [
-          // 外構
           { type: 'car_suv',      x: 170,  y: 330, rot: 0,   color: '#f8fafc' },
           { type: 'tree_yard',    x: 140,  y: 830, rot: 0 },
           { type: 'tree_yard',    x: 1190, y: 835, rot: 30,  w: 115, d: 115, h: 255 },
@@ -541,7 +788,6 @@
           { type: 'fence_wood',   x: 180,  y: 965, rot: 0,   w: 300 },
           { type: 'fence_wood',   x: 580,  y: 965, rot: 0,   w: 360 },
           { type: 'fence_wood',   x: 1020, y: 965, rot: 0,   w: 360 },
-          // ホール・水回り（階段手前に114cm幅の廊下を確保）
           { type: 'door_ent',     x: 415,  y: 90,  rot: 0,   w: 95 },
           { type: 'shoebox',      x: 363,  y: 215, rot: 270 },
           { type: 'stairs_str',   x: 585,  y: 140, rot: 270 },
@@ -560,7 +806,6 @@
           { type: 'win_mid',      x: 340,  y: 525, rot: 270, w: 130, h: 70, elev: 145 },
           { type: 'win_shoji',    x: 1320, y: 490, rot: 90,  w: 165 },
           { type: 'win_large',    x: 1160, y: 680, rot: 180, w: 180 },
-          // 大空間LDK（洗面引戸の前を完全開放）
           { type: 'fridge_lg',    x: 640,  y: 336, rot: 0 },
           { type: 'cupboard',     x: 755,  y: 326, rot: 0,   w: 140 },
           { type: 'kit_island',   x: 805,  y: 448, rot: 0,   color: '#1e293b' },
@@ -571,7 +816,6 @@
           { type: 'low_table',    x: 480,  y: 525, rot: 90 },
           { type: 'sofa_3p',      x: 592,  y: 525, rot: 90,  w: 195, color: '#cbd5e1' },
           { type: 'plant_lg',     x: 382,  y: 635, rot: 0 },
-          // 続き間和室
           { type: 'kotatsu',      x: 1160, y: 490, rot: 0 },
           { type: 'zabuton',      x: 1160, y: 415, rot: 0 },
           { type: 'zabuton',      x: 1160, y: 565, rot: 0 }
@@ -585,7 +829,8 @@
         ]
       }
     };
-
+    // ===== PART 1/3 ここまで =====
+    // ===== PART 2/3 ここから =====
     // =========================================================================
     // 状態管理 ＆ 外壁・内壁の区間演算エンジン
     // =========================================================================
@@ -593,7 +838,8 @@
       rooms: [],
       items: [],
       wallHeight: 250,
-      interactMode: 'edit',
+      ceilingOn: false,
+      interactMode: 'edit', // 'edit' | 'draw_room' | 'camera'
       viewMode: 'split',
       labelMode: 'all',
       cutawayMode: 'exterior',
@@ -764,13 +1010,13 @@
       render2D();
       updateRightPanel();
     }
-    // ===== PART 1/3 ここまで =====
-    // ===== PART 2/3 ここから =====
+
     // =========================================================================
-    // 2Dレンダリング（扉の開閉スイング表示・文字重なり防止ロジック搭載）
+    // 2Dレンダリング（白紙ガイド・部屋ドロー中プレビュー・扉スイング表示）
     // =========================================================================
     const canvas2d = document.getElementById('canvas2d');
     const ctx2d = canvas2d.getContext('2d');
+    const drag2d = { mode: null, target: null, handle: null, startX: 0, startY: 0, curX: 0, curY: 0, orig: null, moved: false };
 
     function screenToWorld(sx, sy) {
       return { x: (sx - state.panX) / state.zoom, y: (sy - state.panY) / state.zoom };
@@ -778,7 +1024,13 @@
 
     function fit2DToScene() {
       const pane = document.getElementById('pane2d');
-      if (!pane || pane.clientWidth < 20 || state.rooms.length === 0) return;
+      if (!pane || pane.clientWidth < 20) return;
+      if (state.rooms.length === 0) {
+        state.zoom = 0.55;
+        state.panX = pane.clientWidth * 0.2;
+        state.panY = pane.clientHeight * 0.2;
+        return;
+      }
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       for (const r of state.rooms) {
         minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
@@ -817,15 +1069,23 @@
       const panX = customTransform ? customTransform.panX : state.panX;
       const panY = customTransform ? customTransform.panY : state.panY;
 
-      // グリッド
+      // グリッド（50cmピッチ）
       const step = 50 * zoom;
-      if (step >= 10) {
+      if (step >= 8) {
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let x = panX % step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-        for (let y = panY % step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+        for (let x = ((panX % step) + step) % step; x < w; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+        for (let y = ((panY % step) + step) % step; y < h; y += step) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
         ctx.stroke();
+      }
+
+      // 白紙スタート時のガイド表示
+      if (!isExport && state.rooms.length === 0 && drag2d.mode !== 'draw_new_room') {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 14px "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✏️ 画面上をドラッグして最初の部屋を描いてください（または左パネルから部屋を追加）', w / 2, h / 2);
       }
 
       ctx.save();
@@ -893,7 +1153,7 @@
         ctx.stroke();
       }
 
-      // 3. 家具・建具描画（ラグ→通常→建具→小物の順）
+      // 3. 家具・建具描画
       const sortedItems = [...state.items].sort((a, b) => {
         const ca = ITEM_CATALOG[a.type] || {}, cb = ITEM_CATALOG[b.type] || {};
         const za = ca.isRug ? 0 : ca.wallMount ? 2 : ca.isSmall ? 3 : 1;
@@ -913,26 +1173,22 @@
         const hw = it.w / 2, hd = it.d / 2;
         const kind = cat.kind || '';
 
-        // 扉・窓の図面表現（開閉クリアランスが目で見てわかるように描画）
         if (kind === 'door' || kind === 'ent_door') {
-          // 壁の開口ベース
           ctx.fillStyle = '#f8fafc';
           ctx.fillRect(-hw, -hd, it.w, it.d);
-          // 開閉スイングの扇形（+Y正面側へ開く）
           ctx.fillStyle = 'rgba(99, 102, 241, 0.08)';
           ctx.beginPath();
           ctx.moveTo(-hw, 0);
           ctx.arc(-hw, 0, it.w, 0, Math.PI / 2);
           ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = isSel ? '#4f46e5' : 'rgba(71,85,105,0.55)';
+          ctx.strokeStyle = isSel ? '#06b6d4' : 'rgba(71,85,105,0.55)';
           ctx.lineWidth = 1.2 / zoom;
           ctx.setLineDash([4 / zoom, 3 / zoom]);
           ctx.beginPath();
           ctx.arc(-hw, 0, it.w, 0, Math.PI / 2);
           ctx.stroke();
           ctx.setLineDash([]);
-          // ドアパネル本体
           ctx.fillStyle = it.color || cat.color;
           ctx.strokeStyle = '#1e293b';
           ctx.lineWidth = 1.3 / zoom;
@@ -973,14 +1229,12 @@
             ctx.stroke();
           }
 
-          // 正面インジケータ（+Y側が正面）
           if (!cat.isRug && it.d >= 20) {
             ctx.fillStyle = 'rgba(255,255,255,0.6)';
             ctx.fillRect(-hw * 0.45, hd - Math.min(6, it.d * 0.16), it.w * 0.45 * 2, Math.min(4, it.d * 0.11));
           }
         }
 
-        // 2D選択枠
         if (isSel) {
           ctx.strokeStyle = '#06b6d4';
           ctx.lineWidth = 3 / zoom;
@@ -1011,6 +1265,30 @@
             ctx.fillRect(hd.x - hs / 2, hd.y - hs / 2, hs, hs);
             ctx.strokeRect(hd.x - hs / 2, hd.y - hs / 2, hs, hs);
           }
+        }
+      }
+
+      // 4.5 部屋ドロー中のゴースト矩形＆寸法リアルタイム表示
+      if (!isExport && drag2d.mode === 'draw_new_room') {
+        const rx = Math.min(drag2d.startX, drag2d.curX);
+        const ry = Math.min(drag2d.startY, drag2d.curY);
+        const rw = Math.abs(drag2d.curX - drag2d.startX);
+        const rh = Math.abs(drag2d.curY - drag2d.startY);
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.18)';
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = 2.5 / zoom;
+        ctx.setLineDash([8 / zoom, 5 / zoom]);
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.setLineDash([]);
+
+        if (rw >= 40 && rh >= 40) {
+          const tatamiJo = ((rw / 100) * (rh / 100) / 1.62).toFixed(1);
+          ctx.fillStyle = '#312e81';
+          ctx.font = `700 ${13 / zoom}px "Noto Sans JP", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${rw}×${rh}cm (約${tatamiJo}畳)`, rx + rw / 2, ry + rh / 2);
         }
       }
 
@@ -1055,11 +1333,21 @@
       ];
     }
 
-    // =========================================================================
-    // 2Dインタラクション
-    // =========================================================================
-    const drag2d = { mode: null, target: null, handle: null, startX: 0, startY: 0, orig: null, moved: false };
+    // 既存部屋の辺へのスナップ補助（隙間ゼロで綺麗に繋げやすくする）
+    function snapRoomCoord(val, axis) {
+      let snapped = Math.round(val / 10) * 10;
+      for (const r of state.rooms) {
+        const cands = axis === 'x' ? [r.x, r.x + r.w] : [r.y, r.y + r.h];
+        for (const c of cands) {
+          if (Math.abs(val - c) <= 18) return c;
+        }
+      }
+      return snapped;
+    }
 
+    // =========================================================================
+    // 2Dインタラクション（選択・移動・部屋伸縮・ドラッグで新規部屋描画）
+    // =========================================================================
     function hitTestItem2D(wx, wy) {
       for (let i = state.items.length - 1; i >= 0; i--) {
         const it = state.items[i];
@@ -1092,6 +1380,18 @@
         drag2d.startX = sx; drag2d.startY = sy;
         drag2d.orig = { panX: state.panX, panY: state.panY };
         canvas2d.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // 「➕部屋を描く」モード中（または白紙時）
+      if (state.interactMode === 'draw_room') {
+        const sxSnap = snapRoomCoord(wp.x, 'x');
+        const sySnap = snapRoomCoord(wp.y, 'y');
+        drag2d.mode = 'draw_new_room';
+        drag2d.startX = sxSnap; drag2d.startY = sySnap;
+        drag2d.curX = sxSnap;   drag2d.curY = sySnap;
+        canvas2d.setPointerCapture(e.pointerId);
+        render2D();
         return;
       }
 
@@ -1169,6 +1469,14 @@
       }
 
       const wp = screenToWorld(sx, sy);
+
+      if (drag2d.mode === 'draw_new_room') {
+        drag2d.curX = snapRoomCoord(wp.x, 'x');
+        drag2d.curY = snapRoomCoord(wp.y, 'y');
+        render2D();
+        return;
+      }
+
       const dx = Math.round((wp.x - drag2d.startX) / 5) * 5;
       const dy = Math.round((wp.y - drag2d.startY) / 5) * 5;
       if (dx !== 0 || dy !== 0) drag2d.moved = true;
@@ -1184,17 +1492,17 @@
         }
         render2D();
       } else if (drag2d.mode === 'move_room' && drag2d.target) {
-        drag2d.target.x = drag2d.orig.x + dx;
-        drag2d.target.y = drag2d.orig.y + dy;
+        drag2d.target.x = snapRoomCoord(drag2d.orig.x + dx, 'x');
+        drag2d.target.y = snapRoomCoord(drag2d.orig.y + dy, 'y');
         rebuild3DScene();
         render2D();
       } else if (drag2d.mode === 'resize_room' && drag2d.target) {
         const o = drag2d.orig, r = drag2d.target, hd = drag2d.handle;
         let nx = o.x, ny = o.y, nw = o.w, nh = o.h;
-        if (hd.includes('e')) nw = Math.max(80, o.w + dx);
-        if (hd.includes('s')) nh = Math.max(80, o.h + dy);
-        if (hd.includes('w')) { nw = Math.max(80, o.w - dx); nx = o.x + (o.w - nw); }
-        if (hd.includes('n')) { nh = Math.max(80, o.h - dy); ny = o.y + (o.h - nh); }
+        if (hd.includes('e')) { const ex = snapRoomCoord(o.x + o.w + dx, 'x'); nw = Math.max(80, ex - o.x); }
+        if (hd.includes('s')) { const ey = snapRoomCoord(o.y + o.h + dy, 'y'); nh = Math.max(80, ey - o.y); }
+        if (hd.includes('w')) { const wx = snapRoomCoord(o.x + dx, 'x'); nw = Math.max(80, o.x + o.w - wx); nx = o.x + o.w - nw; }
+        if (hd.includes('n')) { const ny0 = snapRoomCoord(o.y + dy, 'y'); nh = Math.max(80, o.y + o.h - ny0); ny = o.y + o.h - nh; }
         r.x = nx; r.y = ny; r.w = nw; r.h = nh;
         rebuild3DScene();
         render2D();
@@ -1202,6 +1510,35 @@
     });
 
     canvas2d.addEventListener('pointerup', () => {
+      if (drag2d.mode === 'draw_new_room') {
+        const rx = Math.min(drag2d.startX, drag2d.curX);
+        const ry = Math.min(drag2d.startY, drag2d.curY);
+        const rw = Math.abs(drag2d.curX - drag2d.startX);
+        const rh = Math.abs(drag2d.curY - drag2d.startY);
+        drag2d.mode = null;
+        if (rw >= 80 && rh >= 80) {
+          const rType = document.getElementById('drawRoomTypeSelect').value || 'oak';
+          const rt = ROOM_TYPES[rType] || ROOM_TYPES.oak;
+          const jo = ((rw / 100) * (rh / 100) / 1.62).toFixed(1);
+          const newRoom = {
+            id: nextId('rm'),
+            type: rType,
+            name: `${rt.name.split('(')[0]}(${jo}畳)`,
+            x: rx, y: ry, w: rw, h: rh,
+            openEdges: {}
+          };
+          state.rooms.push(newRoom);
+          state.selectedKind = 'room';
+          state.selectedId = newRoom.id;
+          pushHistory();
+          rebuild3DScene();
+          updateRightPanel();
+          showToast(`${newRoom.name} を作成しました（続けて描くか「完了」で編集へ）`);
+        }
+        render2D();
+        return;
+      }
+
       if (drag2d.moved) {
         pushHistory();
         updateRightPanel();
@@ -1223,7 +1560,7 @@
     }, { passive: false });
 
     // =========================================================================
-    // 3Dエンジン（Three.js セットアップ・建具の壁くり抜き・選択ハイライト）
+    // 3Dエンジン（天井スラブ＆シーリングライト対応・建具壁くり抜き・選択ハイライト）
     // =========================================================================
     const canvas3d = document.getElementById('canvas3d');
     const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -1240,7 +1577,7 @@
     const controls = new THREE.OrbitControls(camera, canvas3d);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.maxPolarAngle = Math.PI * 0.62; // 天井を見上げられるように少し上向きも許可
     controls.target.set(510, 70, 380);
 
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.72);
@@ -1260,11 +1597,16 @@
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
+    // 天井ON時でも室内が真っ暗にならないための補助室内環境ライト
+    const indoorFillLight = new THREE.PointLight(0xfff7ed, 0, 2200);
+    scene.add(indoorFillLight);
+
     const roomGroup = new THREE.Group();
+    const ceilingGroup = new THREE.Group(); // 天井スラブ＆シーリングライト専用グループ
     const wallGroup = new THREE.Group();
     const itemGroup = new THREE.Group();
-    const selectionGroup = new THREE.Group(); // 3D選択ハイライト専用レイヤー
-    scene.add(roomGroup, wallGroup, itemGroup, selectionGroup);
+    const selectionGroup = new THREE.Group();
+    scene.add(roomGroup, ceilingGroup, wallGroup, itemGroup, selectionGroup);
 
     const wallMeshList = [];
     const itemMeshMap = new Map();
@@ -1286,6 +1628,10 @@
         transparent: !!opts.transparent,
         opacity: opts.opacity ?? 1
       });
+      if (opts.emissive) {
+        mat.emissive = new THREE.Color(opts.emissive);
+        mat.emissiveIntensity = opts.emissiveIntensity ?? 0.6;
+      }
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = opts.castShadow ?? true;
@@ -1442,14 +1788,12 @@
       m.rotation.y = -(it.rot || 0) * DEG2RAD;
     }
 
-    // 3Dでの選択中オブジェクト強調ハイライト生成
     function updateSelectionVisuals3D() {
       clearGroup(selectionGroup);
       selectionBeacon = null;
 
-      // まず全アイテムの自己発光をリセット
       itemGroup.traverse(obj => {
-        if (obj.isMesh && obj.material && obj.material.emissive) {
+        if (obj.isMesh && obj.material && obj.material.emissive && !obj.userData.keepEmissive) {
           obj.material.emissive.setHex(0x000000);
           obj.material.emissiveIntensity = 0;
         }
@@ -1468,7 +1812,6 @@
         const targetGrp = itemMeshMap.get(state.selectedId);
         if (!it || !targetGrp) return;
 
-        // 1) 選択アイテム自体をほんのりシアン発光させる
         targetGrp.traverse(obj => {
           if (obj.isMesh && obj.material && obj.material.emissive) {
             obj.material.emissive.setHex(0x0891b2);
@@ -1483,11 +1826,8 @@
         const pad = 6;
         const bw = it.w + pad * 2, bh = Math.max(8, it.h + pad), bd = it.d + pad * 2;
 
-        // 2) シアン立体ワイヤーフレーム枠 + 半透明グローボックス
         const boxGeo = new THREE.BoxGeometry(bw, bh, bd);
-        const edgesGeo = new THREE.EdgesGeometry(boxGeo);
-        const lineMat = new THREE.LineBasicMaterial({ color: 0x06b6d4 });
-        const wire = new THREE.LineSegments(edgesGeo, lineMat);
+        const wire = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), new THREE.LineBasicMaterial({ color: 0x06b6d4 }));
         wire.position.y = bh / 2;
         holder.add(wire);
 
@@ -1498,9 +1838,10 @@
         glowShell.position.y = bh / 2;
         holder.add(glowShell);
 
-        // 3) 床面フットプリントプレート + 正面方向(+Z)を示す矢印コーン
-        const footMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false });
-        const foot = new THREE.Mesh(new THREE.PlaneGeometry(bw + 6, bd + 6), footMat);
+        const foot = new THREE.Mesh(
+          new THREE.PlaneGeometry(bw + 6, bd + 6),
+          new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
+        );
         foot.rotation.x = -Math.PI / 2;
         foot.position.y = 1.2;
         holder.add(foot);
@@ -1513,7 +1854,6 @@
         arrowCone.position.set(0, 3, bd / 2 + 12);
         holder.add(arrowCone);
 
-        // 4) 頭上で上下にアニメーションするダイヤモンドマーカー（壁や大型家具の陰でも位置がわかる）
         const beacon = new THREE.Mesh(
           new THREE.OctahedronGeometry(11, 0),
           new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
@@ -1539,7 +1879,6 @@
       }
     }
 
-    // 壁セグメントから建具(扉・窓)部分をくり抜いて3D壁メッシュを生成
     function addWallWithOpenings3D(wl, wh) {
       const isH = wl.axis === 'h';
       const openings = [];
@@ -1580,22 +1919,23 @@
       };
 
       const fullSegs = subtractIntervals(wl.s, wl.e, openings.map(o => [o.s, o.e]));
-      for (const [s, e] of fullSegs) {
-        registerWallBox(s, e, 0, wh);
-      }
+      for (const [s, e] of fullSegs) registerWallBox(s, e, 0, wh);
       for (const op of openings) {
-        if (op.bot > 1) registerWallBox(op.s, op.e, 0, op.bot); // 腰壁
-        if (op.top < wh - 1) registerWallBox(op.s, op.e, op.top, wh); // 垂れ壁(まぐさ)
+        if (op.bot > 1) registerWallBox(op.s, op.e, 0, op.bot);
+        if (op.top < wh - 1) registerWallBox(op.s, op.e, op.top, wh);
       }
     }
 
     function rebuild3DScene() {
       clearGroup(roomGroup);
+      clearGroup(ceilingGroup);
       clearGroup(wallGroup);
       clearGroup(itemGroup);
       wallMeshList.length = 0;
       itemMeshMap.clear();
       roomMeshMap.clear();
+
+      const wh = state.wallHeight;
 
       for (const r of state.rooms) {
         const rt = ROOM_TYPES[r.type] || ROOM_TYPES.oak;
@@ -1607,13 +1947,38 @@
         floor.userData.roomId = r.id;
         roomGroup.add(floor);
         roomMeshMap.set(r.id, floor);
+
+        // 天井スラブ ＆ シーリング照明（室内タイプの部屋のみ生成）
+        if (rt.enclosed) {
+          const ceilSlab = makeBox(r.w + 8, 8, r.h + 8, '#f8fafc', r.x + r.w / 2, wh + 4, r.y + r.h / 2, {
+            castShadow: true, receiveShadow: false, roughness: 0.92
+          });
+          ceilingGroup.add(ceilSlab);
+
+          // 部屋の広さに応じて丸型シーリングライトを配置
+          if (r.w >= 120 && r.h >= 120) {
+            const lampRadius = Math.min(28, Math.max(14, Math.min(r.w, r.h) * 0.08));
+            const lampMat = new THREE.MeshStandardMaterial({
+              color: '#ffffff',
+              emissive: new THREE.Color('#fef3c7'),
+              emissiveIntensity: 0.9,
+              roughness: 0.3
+            });
+            const lampMesh = new THREE.Mesh(new THREE.CylinderGeometry(lampRadius, lampRadius * 0.92, 5, 24), lampMat);
+            lampMesh.position.set(r.x + r.w / 2, wh - 2.5, r.y + r.h / 2);
+            lampMesh.castShadow = false;
+            ceilingGroup.add(lampMesh);
+          }
+        }
       }
 
+      ceilingGroup.visible = state.ceilingOn;
+      const center = getSceneCenter();
+      indoorFillLight.position.set(center.x, wh - 25, center.y);
+      indoorFillLight.intensity = state.ceilingOn ? 0.55 : 0;
+
       const walls = computeAllWalls(state.rooms);
-      const wh = state.wallHeight;
-      for (const wl of walls) {
-        addWallWithOpenings3D(wl, wh);
-      }
+      for (const wl of walls) addWallWithOpenings3D(wl, wh);
 
       const rails = computeBalconyRailings(state.rooms);
       for (const rl of rails) {
@@ -1639,7 +2004,7 @@
     // ===== PART 2/3 ここまで =====
     // ===== PART 3/3 ここから =====
     // =========================================================================
-    // 3Dインタラクション（クリック選択・ドラッグ移動・背景クリック解除・カーソル変化）
+    // 3Dインタラクション（クリック選択・ドラッグ移動・背景クリック解除）
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
@@ -1692,8 +2057,6 @@
           return;
         }
       }
-
-      // 家具以外の場所を押した記録（カメラ回転と区別するため pointerup で解除判定）
       drag3d.clickedEmpty = true;
     });
 
@@ -1717,7 +2080,6 @@
         return;
       }
 
-      // ホバー時に掴める家具の上ならポインターカーソルにする
       if (state.interactMode === 'edit' && e.buttons === 0) {
         updatePointerNDC(e);
         raycaster.setFromCamera(pointerNDC, camera);
@@ -1735,16 +2097,13 @@
         controls.enabled = true;
         canvas3d.style.cursor = 'grab';
         if (wasMoved) {
-          if (movedItem && ITEM_CATALOG[movedItem.type]?.wallMount) {
-            rebuild3DScene();
-          }
+          if (movedItem && ITEM_CATALOG[movedItem.type]?.wallMount) rebuild3DScene();
           pushHistory();
           updateRightPanel();
         }
         return;
       }
 
-      // カメラを回さずに空間や床を単発クリックした場合は選択解除（または部屋選択）
       if (drag3d.clickedEmpty) {
         drag3d.clickedEmpty = false;
         const dist = Math.hypot(e.clientX - drag3d.downScreenX, e.clientY - drag3d.downScreenY);
@@ -1772,14 +2131,8 @@
       const tgt = controls.target;
 
       for (const m of wallMeshList) {
-        if (mode === 'off') {
-          m.visible = true;
-          continue;
-        }
-        if (mode === 'exterior' && !m.userData.isExterior) {
-          m.visible = true;
-          continue;
-        }
+        if (mode === 'off') { m.visible = true; continue; }
+        if (mode === 'exterior' && !m.userData.isExterior) { m.visible = true; continue; }
         const vx = camPos.x - m.userData.cx;
         const vz = camPos.z - m.userData.cz;
         const dot = vx * m.userData.nx + vz * m.userData.nz;
@@ -1789,22 +2142,51 @@
     }
 
     // =========================================================================
-    // UI制御（モード切替・パレット・右パネル編集・照明・カメラ・保存）
+    // 天井 ON/OFF 切替 ＆ モード・UI制御
     // =========================================================================
+    function toggleCeiling(forceVal) {
+      state.ceilingOn = (typeof forceVal === 'boolean') ? forceVal : !state.ceilingOn;
+      ceilingGroup.visible = state.ceilingOn;
+      indoorFillLight.intensity = state.ceilingOn ? 0.55 : 0;
+
+      const btn = document.getElementById('ceilingBtn');
+      const chk = document.getElementById('ceilingSideChk');
+      if (btn) {
+        btn.textContent = state.ceilingOn ? '🏠 天井: ON' : '⬜ 天井: OFF';
+        btn.className = state.ceilingOn
+          ? 'px-2.5 py-1 rounded-lg border border-indigo-500 bg-indigo-50 text-xs font-bold text-indigo-700 transition'
+          : 'px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition';
+      }
+      if (chk) chk.checked = state.ceilingOn;
+      showToast(state.ceilingOn ? '天井とシーリング照明をONにしました（室内目線での撮影に最適）' : '天井をOFFにしました（俯瞰・編集向け）');
+    }
+
     function setInteractMode(mode) {
       state.interactMode = mode;
       const isEdit = mode === 'edit';
+      const isDraw = mode === 'draw_room';
+      const isCam = mode === 'camera';
+
       document.getElementById('modeEditBtn').className = isEdit
-        ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
-        : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900';
-      document.getElementById('modeCamBtn').className = !isEdit
-        ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-emerald-600 shadow-sm'
-        : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900';
-      document.getElementById('cameraModeBanner').classList.toggle('hidden', isEdit);
-      document.getElementById('leftPanel').classList.toggle('opacity-40', !isEdit);
-      document.getElementById('leftPanel').classList.toggle('pointer-events-none', !isEdit);
+        ? 'px-2 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
+        : 'px-2 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      document.getElementById('modeDrawBtn').className = isDraw
+        ? 'px-2 py-1 rounded-md text-xs font-bold transition bg-indigo-600 text-white shadow-sm'
+        : 'px-2 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      document.getElementById('modeCamBtn').className = isCam
+        ? 'px-2 py-1 rounded-md text-xs font-bold transition bg-white text-emerald-600 shadow-sm'
+        : 'px-2 py-1 rounded-md text-xs font-bold transition text-slate-600 hover:text-slate-900';
+
+      document.getElementById('cameraModeBanner').classList.toggle('hidden', !isCam);
+      document.getElementById('drawRoomBanner').classList.toggle('hidden', !isDraw);
+      document.getElementById('leftPanel').classList.toggle('opacity-40', isCam);
+      document.getElementById('leftPanel').classList.toggle('pointer-events-none', isCam);
+
+      canvas2d.style.cursor = isDraw ? 'crosshair' : 'default';
       canvas3d.style.cursor = 'default';
-      if (!isEdit) {
+
+      if (isDraw && state.viewMode === '3d') setViewMode('split');
+      if (isCam) {
         state.selectedId = null;
         state.selectedKind = null;
       }
@@ -1815,29 +2197,21 @@
 
     function setViewMode(mode) {
       state.viewMode = mode;
-      const p2 = document.getElementById('pane2d');
-      const p3 = document.getElementById('pane3d');
-      p2.classList.toggle('hidden', mode === '3d');
-      p3.classList.toggle('hidden', mode === '2d');
+      document.getElementById('pane2d').classList.toggle('hidden', mode === '3d');
+      document.getElementById('pane3d').classList.toggle('hidden', mode === '2d');
 
       ['2d', 'split', '3d'].forEach(m => {
         const btn = document.getElementById('view' + (m === 'split' ? 'Split' : m) + 'Btn');
         if (!btn) return;
         btn.className = (m === mode)
-          ? 'px-2.5 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
-          : 'px-2.5 py-1 rounded-md text-xs font-bold transition text-slate-600';
+          ? 'px-2 py-1 rounded-md text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
+          : 'px-2 py-1 rounded-md text-xs font-bold transition text-slate-600';
       });
       handleResize();
     }
 
-    function setLabelMode(mode) {
-      state.labelMode = mode;
-      render2D();
-    }
-
-    function setCutawayMode(mode) {
-      state.cutawayMode = mode;
-    }
+    function setLabelMode(mode) { state.labelMode = mode; render2D(); }
+    function setCutawayMode(mode) { state.cutawayMode = mode; }
 
     function toggleRoomLock() {
       state.lockRooms = !state.lockRooms;
@@ -1846,14 +2220,341 @@
       btn.classList.toggle('bg-amber-50', state.lockRooms);
       btn.classList.toggle('border-amber-400', state.lockRooms);
       if (state.lockRooms && state.selectedKind === 'room') {
-        state.selectedKind = null;
-        state.selectedId = null;
-        render2D();
-        updateSelectionVisuals3D();
-        updateRightPanel();
+        state.selectedKind = null; state.selectedId = null;
+        render2D(); updateSelectionVisuals3D(); updateRightPanel();
       }
     }
 
+    // =========================================================================
+    // 1から自由作成 ＆ 簡易ベーステンプレート機能
+    // =========================================================================
+    function openStarterModal() { document.getElementById('starterModal').classList.remove('hidden'); }
+    function closeStarterModal() { document.getElementById('starterModal').classList.add('hidden'); }
+
+    function clearOnlyItems() {
+      state.items = [];
+      state.selectedId = null;
+      state.selectedKind = null;
+      pushHistory();
+      rebuild3DScene();
+      render2D();
+      updateRightPanel();
+      showToast('家具と建具をすべてクリアしました（部屋の枠のみ残しています）');
+    }
+
+    function startCustomMode(templateKey) {
+      const tpl = STARTER_TEMPLATES[templateKey] || STARTER_TEMPLATES.blank;
+      state.wallHeight = tpl.wallHeight || 250;
+      document.getElementById('wallHSlider').value = state.wallHeight;
+      document.getElementById('wallHVal').textContent = state.wallHeight + 'cm';
+      document.getElementById('presetSelect').value = '';
+
+      state.rooms = (tpl.rooms || []).map(r => ({
+        ...r,
+        id: nextId('rm'),
+        openEdges: r.openEdges ? { ...r.openEdges } : {}
+      }));
+      state.items = (tpl.items || []).map(it => {
+        const cat = ITEM_CATALOG[it.type] || {};
+        return {
+          id: nextId('it'),
+          type: it.type,
+          x: it.x, y: it.y,
+          w: it.w ?? cat.w ?? 80,
+          d: it.d ?? cat.d ?? 18,
+          h: it.h ?? cat.h ?? 205,
+          elev: it.elev ?? cat.elev ?? 0,
+          rot: it.rot ?? 0,
+          color: it.color ?? cat.color ?? '#94a3b8'
+        };
+      });
+
+      state.selectedId = null;
+      state.selectedKind = null;
+      if (state.lockRooms) toggleRoomLock();
+      pushHistory();
+      rebuild3DScene();
+      fit2DToScene();
+      render2D();
+      setQuickBirdView();
+      closeStarterModal();
+
+      if (templateKey === 'blank') {
+        setInteractMode('draw_room');
+        showToast('白紙モードを開始しました！2D画面をドラッグして部屋を描いてください');
+      } else {
+        setInteractMode('edit');
+        showToast('簡易ベーステンプレートを読み込みました。自由に部屋伸縮・家具配置ができます');
+      }
+    }
+
+    // =========================================================================
+    // ✨ AI 間取り＆インテリア自動生成エンジン（内蔵ルールAI ＋ 任意Gemini API両対応）
+    // =========================================================================
+    function openAIModal() { document.getElementById('aiModal').classList.remove('hidden'); }
+    function closeAIModal() { document.getElementById('aiModal').classList.add('hidden'); }
+    function setAIPromptSample(txt) { document.getElementById('aiPromptInput').value = txt; }
+
+    function applyGeneratedLayout(plan, labelMsg) {
+      state.wallHeight = plan.wallHeight || 250;
+      document.getElementById('wallHSlider').value = state.wallHeight;
+      document.getElementById('wallHVal').textContent = state.wallHeight + 'cm';
+      document.getElementById('presetSelect').value = '';
+
+      state.rooms = (plan.rooms || []).map(r => ({
+        id: nextId('rm'),
+        type: ROOM_TYPES[r.type] ? r.type : 'oak',
+        name: r.name || '洋室',
+        x: Math.round((Number(r.x) || 0) / 5) * 5,
+        y: Math.round((Number(r.y) || 0) / 5) * 5,
+        w: Math.max(80, Math.round((Number(r.w) || 240) / 5) * 5),
+        h: Math.max(80, Math.round((Number(r.h) || 240) / 5) * 5),
+        openEdges: r.openEdges || {}
+      }));
+
+      state.items = (plan.items || []).filter(it => ITEM_CATALOG[it.type]).map(it => {
+        const cat = ITEM_CATALOG[it.type];
+        return {
+          id: nextId('it'),
+          type: it.type,
+          x: Math.round((Number(it.x) || 0) / 5) * 5,
+          y: Math.round((Number(it.y) || 0) / 5) * 5,
+          w: Number(it.w) || cat.w,
+          d: Number(it.d) || cat.d,
+          h: Number(it.h) || cat.h,
+          elev: it.elev !== undefined ? Number(it.elev) : (cat.elev || 0),
+          rot: Number(it.rot) || 0,
+          color: it.color || cat.color
+        };
+      });
+
+      state.selectedId = null;
+      state.selectedKind = null;
+      setInteractMode('edit');
+      pushHistory();
+      rebuild3DScene();
+      fit2DToScene();
+      render2D();
+      setQuickBirdView();
+      updateRightPanel();
+      showToast(labelMsg || '✨ AI間取りを生成しました！');
+    }
+
+    // プロンプトの自然言語キーワードから動線確保済みの間取りを組み立てる内蔵スマートジェネレーター
+    function generateSmartBuiltinLayout(promptText, scaleOpt, styleOpt, furnishMode) {
+      const p = (promptText || '').toLowerCase();
+      const hasWork = /書斎|デスク|pc|ゲーム|配信|在宅|ワーク|仕事/.test(p);
+      const hasTatami = /和室|畳|こたつ|座卓|旅館|和モダン/.test(p) || styleOpt === 'japandi';
+      const hasKids = /子ども|子供|キッズ|おもちゃ|ファミリー|家族|夫婦/.test(p);
+      const hasYard = /庭|ガーデン|戸建|一軒家|ウッドデッキ|駐車場|車|suv/.test(p);
+      const hasCafe = /カフェ|丸テーブル|コーヒー|北欧/.test(p);
+      const hasIsland = /アイランド|広いキッチン|対面/.test(p);
+      const hasYogibo = /ビーズ|yogibo|ヨギボー|クッション/.test(p);
+
+      // スタイル別パレット
+      const floorMain = styleOpt === 'modern' ? 'walnut' : 'oak';
+      const sofaCol = styleOpt === 'modern' ? '#1e293b' : styleOpt === 'pop' ? '#0ea5e9' : styleOpt === 'japandi' ? '#7c9070' : '#d6cfc2';
+      const accentCol = styleOpt === 'modern' ? '#334155' : styleOpt === 'pop' ? '#f59e0b' : '#c89d70';
+
+      let scale = scaleOpt;
+      if (scale === 'auto') {
+        if (hasYard) scale = 'house';
+        else if (hasKids || /2ldk|3ldk|ファミリー/.test(p)) scale = '2ldk';
+        else if (/ワンルーム|1r|1k|コンパクト/.test(p)) scale = '1r';
+        else scale = '1ldk';
+      }
+
+      let rooms = [];
+      let items = [];
+
+      if (scale === '1r') {
+        rooms = [
+          { type: 'hall',    name: '玄関ホール',     x: 0,   y: 0,   w: 180, h: 220 },
+          { type: 'tile',    name: '洗面・トイレ',   x: 180, y: 0,   w: 180, h: 220 },
+          { type: 'bath_fl', name: 'バスルーム',     x: 360, y: 0,   w: 180, h: 220 },
+          { type: floorMain, name: 'スタジオ洋室(10.5畳)', x: 0, y: 220, w: 540, h: 380 },
+          { type: 'balcony', name: 'バルコニー',     x: 0,   y: 600, w: 540, h: 110 }
+        ];
+        items = [
+          { type: 'door_ent',  x: 90,  y: 0,   rot: 0 },
+          { type: 'door_in',   x: 90,  y: 220, rot: 0 },
+          { type: 'door_slide',x: 180, y: 150, rot: 90 },
+          { type: 'door_slide',x: 360, y: 150, rot: 90 },
+          { type: 'win_large', x: 270, y: 600, rot: 180, w: 220 }
+        ];
+        if (furnishMode === 'full') {
+          items.push(
+            { type: 'shoebox',   x: 24,  y: 110, rot: 270, color: accentCol },
+            { type: 'toilet',    x: 270, y: 42,  rot: 0 },
+            { type: 'vanity',    x: 250, y: 190, rot: 180 },
+            { type: 'unit_bath', x: 450, y: 55,  rot: 0 },
+            { type: 'kit_compact',x: 310, y: 254, rot: 0, color: accentCol },
+            { type: 'fridge_sm', x: 430, y: 254, rot: 0 },
+            { type: 'bed_single',x: 465, y: 460, rot: 90, color: sofaCol },
+            { type: 'tv_board',  x: 28,  y: 450, rot: 270, color: accentCol },
+            { type: 'rug_round', x: 185, y: 455, rot: 0 },
+            { type: 'low_oval',  x: 175, y: 455, rot: 90 },
+            { type: hasYogibo ? 'yogibo_max' : 'sofa_2p', x: 280, y: 455, rot: 90, color: sofaCol },
+            { type: 'plant_lg',  x: 52,  y: 555, rot: 0 }
+          );
+          if (hasWork) {
+            items.push(
+              { type: 'desk_work', x: 95, y: 315, rot: 0, color: accentCol },
+              { type: 'pc_dual',   x: 95, y: 305, rot: 0, elev: 73 },
+              { type: 'chair_game',x: 95, y: 375, rot: 180, color: sofaCol }
+            );
+          }
+        }
+      } else if (scale === 'house') {
+        const base = JSON.parse(JSON.stringify(PRESETS.detached_house));
+        rooms = base.rooms.map(r => r.id === 'h5' ? { ...r, type: floorMain } : r);
+        items = furnishMode === 'doors_only'
+          ? base.items.filter(i => ITEM_CATALOG[i.type]?.wallMount)
+          : base.items.map(i => (i.type.startsWith('sofa') ? { ...i, color: sofaCol } : i));
+      } else if (scale === '2ldk') {
+        const base = JSON.parse(JSON.stringify(PRESETS.family_30s));
+        rooms = base.rooms.map(r => (r.id === 'r7' ? { ...r, type: floorMain } : (r.id === 'r8' && hasTatami ? { ...r, type: 'tatami', name: '和室(7.5畳)' } : r)));
+        items = furnishMode === 'doors_only'
+          ? base.items.filter(i => ITEM_CATALOG[i.type]?.wallMount)
+          : base.items.map(i => (i.type.startsWith('sofa') ? { ...i, color: sofaCol } : i));
+      } else {
+        // 1LDK カスタム構成（要望キーワードに応じて部屋・家具を動的変化）
+        const sideRoomType = hasTatami ? 'tatami' : (styleOpt === 'modern' ? 'walnut' : 'carpet');
+        const sideRoomName = hasTatami ? 'モダン和室(7畳)' : (hasWork ? '書斎・寝室(7.5畳)' : 'ベッドルーム(7.5畳)');
+        rooms = [
+          { type: 'hall',    name: '玄関',           x: 0,   y: 0,   w: 180, h: 240 },
+          { type: 'tile',    name: 'トイレ',         x: 180, y: 0,   w: 140, h: 130 },
+          { type: 'hall',    name: '廊下',           x: 180, y: 130, w: 140, h: 110, openEdges: { w: true } },
+          { type: 'tile',    name: '洗面ランドリー', x: 320, y: 0,   w: 220, h: 240 },
+          { type: 'bath_fl', name: 'バスルーム',     x: 540, y: 0,   w: 210, h: 240 },
+          { type: 'closet',  name: 'WIC収納',        x: 750, y: 0,   w: 250, h: 240 },
+          { type: floorMain, name: 'LDK (15畳)',     x: 0,   y: 240, w: 660, h: 420 },
+          { type: sideRoomType, name: sideRoomName,  x: 660, y: 240, w: 340, h: 420, openEdges: hasTatami ? { w: true } : {} },
+          { type: 'balcony', name: 'ワイドバルコニー', x: 0,  y: 660, w: 1000, h: 120 }
+        ];
+        items = [
+          { type: 'door_ent',   x: 90,  y: 0,   rot: 0 },
+          { type: 'door_in',    x: 250, y: 130, rot: 0,   w: 75 },
+          { type: 'door_slide', x: 320, y: 185, rot: 90,  w: 82 },
+          { type: 'door_slide', x: 540, y: 175, rot: 90,  w: 78 },
+          { type: 'door_in',    x: 240, y: 240, rot: 0,   w: 78 },
+          { type: 'door_slide', x: 870, y: 240, rot: 180, w: 84 },
+          { type: 'win_large',  x: 190, y: 660, rot: 180, w: 210 },
+          { type: 'win_large',  x: 500, y: 660, rot: 180, w: 190 },
+          { type: hasTatami ? 'win_shoji' : 'win_large', x: 830, y: 660, rot: 180, w: 185 }
+        ];
+        if (!hasTatami) items.push({ type: 'door_slide_w', x: 660, y: 345, rot: 90, w: 150 });
+
+        if (furnishMode === 'full') {
+          items.push(
+            { type: 'shoebox',   x: 24,  y: 120, rot: 270, color: accentCol },
+            { type: 'toilet',    x: 250, y: 42,  rot: 0 },
+            { type: 'vanity',    x: 390, y: 32,  rot: 0 },
+            { type: 'washer',    x: 485, y: 38,  rot: 0 },
+            { type: 'unit_bath', x: 645, y: 52,  rot: 0 },
+            { type: 'bookshelf', x: 875, y: 24,  rot: 0,   w: 150, color: accentCol },
+            { type: 'cupboard',  x: 465, y: 266, rot: 0 },
+            { type: 'fridge_lg', x: 595, y: 278, rot: 0 },
+            { type: hasIsland ? 'kit_island' : 'kit_system', x: 500, y: 425, rot: 0, color: accentCol },
+            { type: hasCafe ? 'cafe_round' : 'dining_4p',    x: 500, y: 568, rot: 0, color: accentCol },
+            { type: 'tv_board',  x: 28,  y: 495, rot: 270, color: accentCol },
+            { type: 'rug_round', x: 170, y: 495, rot: 0 },
+            { type: 'low_oval',  x: 160, y: 495, rot: 90 },
+            { type: 'sofa_3p',   x: 268, y: 495, rot: 90,  w: 190, color: sofaCol },
+            { type: 'plant_lg',  x: 48,  y: 345, rot: 0 },
+            { type: 'lamp_floor',x: 48,  y: 610, rot: 0 }
+          );
+          if (hasYogibo) items.push({ type: 'yogibo_max', x: 165, y: 605, rot: 155, color: styleOpt === 'pop' ? '#ec4899' : '#10b981' });
+          if (hasCoffee(p, hasCafe)) items.push({ type: 'coffee_set', x: 430, y: 445, rot: 0, elev: 86 });
+
+          if (hasTatami) {
+            items.push(
+              { type: 'kotatsu', x: 830, y: 465, rot: 0 },
+              { type: 'zabuton', x: 830, y: 390, rot: 0 },
+              { type: 'zabuton', x: 830, y: 540, rot: 0 }
+            );
+          } else {
+            items.push({ type: hasWork ? 'bed_single' : 'bed_double', x: 895, y: 430, rot: 90, color: sofaCol });
+            if (hasWork) {
+              items.push(
+                { type: 'desk_l',     x: 740, y: 565, rot: 90,  color: '#1e293b' },
+                { type: 'pc_dual',    x: 705, y: 565, rot: 270, elev: 73 },
+                { type: 'chair_game', x: 805, y: 565, rot: 90,  color: '#dc2626' }
+              );
+            } else {
+              items.push({ type: 'mirror_stand', x: 705, y: 280, rot: 330 });
+            }
+          }
+        }
+      }
+
+      return { wallHeight: 255, rooms, items };
+    }
+
+    function hasCoffee(p, hasCafe) {
+      return hasCafe || /コーヒー|カフェ/.test(p);
+    }
+
+    async function runAIGeneration() {
+      const promptText = document.getElementById('aiPromptInput').value.trim();
+      const scaleOpt = document.getElementById('aiLayoutScale').value;
+      const styleOpt = document.getElementById('aiStyleSelect').value;
+      const furnishMode = document.getElementById('aiFurnishMode').value;
+      const apiKey = document.getElementById('geminiApiKeyInput').value.trim();
+      const btn = document.getElementById('aiGenerateBtn');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ 間取りを設計中...';
+
+      try {
+        if (apiKey) {
+          const roomKeys = Object.keys(ROOM_TYPES).join(', ');
+          const itemKeys = Object.keys(ITEM_CATALOG).join(', ');
+          const sysPrompt = `あなたは日本の建築士・インテリアコーディネーターです。RoomStudio 3D用のJSONデータのみを出力してください。
+単位はcm、座標系は右が+X、南(下)が+Yです。部屋同士は隙間なく辺を共有させてください。人が通る通路は80cm以上確保し、扉の開閉先や家具同士が絶対に重ならないように配置してください。
+使用可能な room.type: [${roomKeys}]
+使用可能な item.type: [${itemKeys}]
+itemのx,yはアイテムの中心座標、rotは0(南向き),90(西向き),180(北向き),270(東向き)です。扉や窓は部屋の境界線上に配置してください。
+出力形式: {"wallHeight":255,"rooms":[{"type":"oak","name":"LDK","x":0,"y":240,"w":640,"h":400}],"items":[{"type":"sofa_3p","x":260,"y":460,"rot":90}]}
+条件: 要望="${promptText || '快適な住まい'}", 規模=${scaleOpt}, テイスト=${styleOpt}, 家具=${furnishMode}`;
+
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: sysPrompt }] }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+            })
+          });
+          if (!res.ok) throw new Error('API Error');
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) throw new Error('Parse Error');
+          const parsed = JSON.parse(jsonMatch[0]);
+          if (!Array.isArray(parsed.rooms) || parsed.rooms.length === 0) throw new Error('Empty rooms');
+          closeAIModal();
+          applyGeneratedLayout(parsed, '✨ Gemini AIがオリジナル間取りを生成しました！');
+        } else {
+          // APIキー未入力時は内蔵スマートAIジェネレーターで即時生成
+          await new Promise(r => setTimeout(r, 320));
+          const plan = generateSmartBuiltinLayout(promptText, scaleOpt, styleOpt, furnishMode);
+          closeAIModal();
+          applyGeneratedLayout(plan, '✨ 要望に合わせて間取りと動線を自動生成しました！');
+        }
+      } catch (err) {
+        const fallback = generateSmartBuiltinLayout(promptText, scaleOpt, styleOpt, furnishMode);
+        closeAIModal();
+        applyGeneratedLayout(fallback, '✨ 内蔵AIエンジンで間取りを自動生成しました！');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨ この条件で間取りを生成</span>';
+      }
+    }
+
+    // =========================================================================
+    // パレット ＆ 右パネル（部屋の壁開口トグル機能つき）
+    // =========================================================================
     function renderPalette() {
       const tabEl = document.getElementById('catTabs');
       tabEl.innerHTML = CATEGORIES.map(c => `
@@ -1865,7 +2566,12 @@
 
       const listEl = document.getElementById('paletteList');
       if (state.activeCat === 'rooms') {
-        listEl.innerHTML = Object.entries(ROOM_TYPES).map(([key, rt]) => `
+        listEl.innerHTML = `
+          <button type="button" onclick="setInteractMode('draw_room')"
+            class="col-span-2 py-2 px-2 rounded-lg border-2 border-dashed border-indigo-400 bg-indigo-50/60 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">
+            ➕ 2D画面をドラッグして部屋を描く
+          </button>
+        ` + Object.entries(ROOM_TYPES).map(([key, rt]) => `
           <button type="button" onclick="addRoom('${key}')"
             class="flex flex-col items-center gap-1 p-2 rounded-lg border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/40 transition text-center">
             <span class="w-8 h-5 rounded border border-slate-300" style="background:${rt.color}"></span>
@@ -1884,13 +2590,10 @@
       }
     }
 
-    function selectCat(catId) {
-      state.activeCat = catId;
-      renderPalette();
-    }
+    function selectCat(catId) { state.activeCat = catId; renderPalette(); }
 
     function getSceneCenter() {
-      if (state.rooms.length === 0) return { x: 200, y: 200 };
+      if (state.rooms.length === 0) return { x: 300, y: 300 };
       let sx = 0, sy = 0;
       for (const r of state.rooms) { sx += r.x + r.w / 2; sy += r.y + r.h / 2; }
       return { x: Math.round(sx / state.rooms.length / 10) * 10, y: Math.round(sy / state.rooms.length / 10) * 10 };
@@ -1903,11 +2606,13 @@
         id: nextId('rm'),
         type: typeKey,
         name: rt.name.split('(')[0],
-        x: c.x - 160, y: c.y - 130, w: 320, h: 260
+        x: c.x - 160, y: c.y - 130, w: 320, h: 260,
+        openEdges: {}
       };
       state.rooms.push(newRoom);
       state.selectedKind = 'room';
       state.selectedId = newRoom.id;
+      setInteractMode('edit');
       pushHistory();
       rebuild3DScene();
       render2D();
@@ -1931,11 +2636,23 @@
       state.items.push(newItem);
       state.selectedKind = 'item';
       state.selectedId = newItem.id;
+      if (state.interactMode === 'draw_room') setInteractMode('edit');
       pushHistory();
       rebuild3DScene();
       render2D();
       updateRightPanel();
       showToast(cat.name + ' を配置しました');
+    }
+
+    function toggleRoomOpenEdge(dir) {
+      const rm = state.rooms.find(x => x.id === state.selectedId);
+      if (!rm) return;
+      if (!rm.openEdges) rm.openEdges = {};
+      rm.openEdges[dir] = !rm.openEdges[dir];
+      pushHistory();
+      rebuild3DScene();
+      render2D();
+      updateRightPanel();
     }
 
     function updateRightPanel() {
@@ -1944,7 +2661,7 @@
 
       if (!state.selectedId || !state.selectedKind) {
         titleEl.textContent = '選択中のアイテム';
-        contentEl.innerHTML = 'キャンバス上の家具や部屋をクリックすると、3D上でシアン枠とマーカーで強調表示され、サイズ・回転・カラー・浮き高さを調整できます。';
+        contentEl.innerHTML = '家具や部屋をクリックすると編集できます。<br>自分で1から作る場合は上部<b>「✏️ 1から作成・テンプレ」</b>または<b>「➕ 部屋を描く」</b>を使ってください。';
         return;
       }
 
@@ -1999,6 +2716,12 @@
         const typeOpts = Object.entries(ROOM_TYPES).map(([k, v]) =>
           `<option value="${k}" ${rm.type === k ? 'selected' : ''}>${escapeHtml(v.name)}</option>`
         ).join('');
+        const oe = rm.openEdges || {};
+        const edgeBtn = (d, lbl) => `
+          <button type="button" onclick="toggleRoomOpenEdge('${d}')"
+            class="py-1 rounded border text-[10px] font-bold ${oe[d] ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'}">
+            ${lbl}: ${oe[d] ? '壁なし' : '壁あり'}
+          </button>`;
 
         contentEl.innerHTML = `
           <div class="space-y-2 text-xs text-slate-700">
@@ -2016,6 +2739,15 @@
                 <input type="number" value="${rm.h}" min="80" max="2000" step="10" onchange="updateSelectedRoom('h', Number(this.value))" class="w-full px-1.5 py-1 rounded border border-slate-300 bg-white font-mono text-[11px]">
               </label>
             </div>
+            <div>
+              <span class="text-[10px] text-slate-500 block mb-1">隣接する部屋との間の壁（LDK連結用）</span>
+              <div class="grid grid-cols-2 gap-1">
+                ${edgeBtn('n', '北(上)')}
+                ${edgeBtn('s', '南(下)')}
+                ${edgeBtn('w', '西(左)')}
+                ${edgeBtn('e', '東(右)')}
+              </div>
+            </div>
             <button type="button" onclick="deleteSelected()" class="w-full py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">🗑️ この部屋を削除</button>
           </div>
         `;
@@ -2026,20 +2758,14 @@
       const it = state.items.find(x => x.id === state.selectedId);
       if (!it) return;
       it[prop] = val;
-      pushHistory();
-      rebuild3DScene();
-      render2D();
-      updateRightPanel();
+      pushHistory(); rebuild3DScene(); render2D(); updateRightPanel();
     }
 
     function updateSelectedRoom(prop, val) {
       const rm = state.rooms.find(x => x.id === state.selectedId);
       if (!rm) return;
       rm[prop] = val;
-      pushHistory();
-      rebuild3DScene();
-      render2D();
-      updateRightPanel();
+      pushHistory(); rebuild3DScene(); render2D(); updateRightPanel();
     }
 
     function rotateSelected(delta) {
@@ -2048,12 +2774,8 @@
       it.rot = ((it.rot || 0) + delta + 360) % 360;
       pushHistory();
       if (ITEM_CATALOG[it.type]?.wallMount) rebuild3DScene();
-      else {
-        syncSingleItem3D(it);
-        updateSelectionVisuals3D();
-      }
-      render2D();
-      updateRightPanel();
+      else { syncSingleItem3D(it); updateSelectionVisuals3D(); }
+      render2D(); updateRightPanel();
     }
 
     function duplicateSelected() {
@@ -2062,36 +2784,25 @@
       const copy = { ...it, id: nextId('it'), x: it.x + 35, y: it.y + 35 };
       state.items.push(copy);
       state.selectedId = copy.id;
-      pushHistory();
-      rebuild3DScene();
-      render2D();
-      updateRightPanel();
+      pushHistory(); rebuild3DScene(); render2D(); updateRightPanel();
       showToast('複製しました');
     }
 
     function deleteSelected() {
       if (!state.selectedId) return;
-      if (state.selectedKind === 'item') {
-        state.items = state.items.filter(x => x.id !== state.selectedId);
-      } else if (state.selectedKind === 'room') {
-        state.rooms = state.rooms.filter(x => x.id !== state.selectedId);
-      }
-      state.selectedId = null;
-      state.selectedKind = null;
-      pushHistory();
-      rebuild3DScene();
-      render2D();
-      updateRightPanel();
+      if (state.selectedKind === 'item') state.items = state.items.filter(x => x.id !== state.selectedId);
+      else if (state.selectedKind === 'room') state.rooms = state.rooms.filter(x => x.id !== state.selectedId);
+      state.selectedId = null; state.selectedKind = null;
+      pushHistory(); rebuild3DScene(); render2D(); updateRightPanel();
       showToast('削除しました');
     }
 
-    // 照明・カメラ・壁高さ
+    // 照明・カメラ・プリセット・保存
     function setLighting(mode) {
       state.lighting = mode;
       ['Day', 'Sunset', 'Night'].forEach(k => {
         const btn = document.getElementById('light' + k);
-        const active = k.toLowerCase() === mode;
-        btn.className = active
+        btn.className = (k.toLowerCase() === mode)
           ? 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-indigo-600'
           : 'px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-600';
       });
@@ -2103,7 +2814,7 @@
         hemiLight.intensity = 0.55; dirLight.intensity = 0.95; dirLight.color.set('#fb923c');
       } else {
         scene.background = new THREE.Color('#0f172a');
-        hemiLight.intensity = 0.35; dirLight.intensity = 0.5; dirLight.color.set('#93c5fd');
+        hemiLight.intensity = 0.38; dirLight.intensity = 0.5; dirLight.color.set('#93c5fd');
       }
     }
 
@@ -2155,8 +2866,8 @@
 
     function setQuickEyeLevel() {
       const c = getSceneCenter();
-      camera.position.set(c.x + 200, 145, c.y + 260);
-      controls.target.set(c.x - 60, 110, c.y - 40);
+      camera.position.set(c.x + 190, 145, c.y + 240);
+      controls.target.set(c.x - 60, 120, c.y - 40);
       controls.update();
     }
 
@@ -2167,7 +2878,6 @@
       controls.update();
     }
 
-    // プリセット読込
     function loadPreset(key) {
       const p = PRESETS[key];
       if (!p) return;
@@ -2175,7 +2885,7 @@
       document.getElementById('wallHSlider').value = state.wallHeight;
       document.getElementById('wallHVal').textContent = state.wallHeight + 'cm';
 
-      state.rooms = p.rooms.map(r => ({ ...r, id: nextId('rm') }));
+      state.rooms = p.rooms.map(r => ({ ...r, id: nextId('rm'), openEdges: r.openEdges ? { ...r.openEdges } : {} }));
       state.items = p.items.map(it => {
         const cat = ITEM_CATALOG[it.type] || {};
         return {
@@ -2193,6 +2903,7 @@
       state.camSlots = JSON.parse(JSON.stringify(p.camSlots || []));
       state.selectedId = null;
       state.selectedKind = null;
+      if (state.interactMode === 'draw_room') setInteractMode('edit');
       state.history = [];
       state.historyIdx = -1;
       pushHistory();
@@ -2204,8 +2915,8 @@
       recallCamSlot(0);
     }
 
-    // 保存・出力機能（3D保存時は選択枠・発光ハイライトを一時オフにしてクリーンに出力）
     function export2DPNG() {
+      if (state.rooms.length === 0) { showToast('部屋がありません'); return; }
       const off = document.createElement('canvas');
       off.width = 1600 * 2;
       off.height = 1100 * 2;
@@ -2233,22 +2944,15 @@
       const prevSelId = state.selectedId;
       const prevSelKind = state.selectedKind;
 
-      // 保存画像に選択ギズモや自己発光が写り込まないよう一時解除
       state.selectedId = null;
       state.selectedKind = null;
       updateSelectionVisuals3D();
 
-      if (trans) {
-        scene.background = null;
-        renderer.setClearAlpha(0);
-      }
+      if (trans) { scene.background = null; renderer.setClearAlpha(0); }
       renderer.render(scene, camera);
       const url = canvas3d.toDataURL('image/png');
 
-      if (trans) {
-        scene.background = prevBg;
-        renderer.setClearAlpha(1);
-      }
+      if (trans) { scene.background = prevBg; renderer.setClearAlpha(1); }
       state.selectedId = prevSelId;
       state.selectedKind = prevSelKind;
       updateSelectionVisuals3D();
@@ -2262,7 +2966,7 @@
     }
 
     function saveJSON() {
-      const data = { rooms: state.rooms, items: state.items, wallHeight: state.wallHeight, camSlots: state.camSlots };
+      const data = { rooms: state.rooms, items: state.items, wallHeight: state.wallHeight, ceilingOn: state.ceilingOn, camSlots: state.camSlots };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -2281,9 +2985,9 @@
           state.rooms = data.rooms || [];
           state.items = data.items || [];
           state.wallHeight = data.wallHeight || 250;
+          if (typeof data.ceilingOn === 'boolean') toggleCeiling(data.ceilingOn);
           if (Array.isArray(data.camSlots)) state.camSlots = data.camSlots;
-          state.selectedId = null;
-          state.selectedKind = null;
+          state.selectedId = null; state.selectedKind = null;
           pushHistory();
           rebuild3DScene();
           fit2DToScene();
@@ -2298,20 +3002,21 @@
       e.target.value = '';
     }
 
-    // キーボードショートカット（Rキーでの素早い90度回転・Esc選択解除も追加）
     window.addEventListener('keydown', e => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       if (e.key.toLowerCase() === 'r' && state.selectedKind === 'item') { e.preventDefault(); rotateSelected(90); }
       if (e.key === 'Escape') {
+        closeStarterModal();
+        closeAIModal();
+        if (state.interactMode === 'draw_room') setInteractMode('edit');
         state.selectedId = null; state.selectedKind = null;
         render2D(); updateSelectionVisuals3D(); updateRightPanel();
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedId) { e.preventDefault(); deleteSelected(); }
     });
 
-    // リサイズ ＆ アニメーションループ
     function handleResize() {
       const p3 = document.getElementById('pane3d');
       if (p3 && p3.clientWidth > 0 && p3.clientHeight > 0) {
@@ -2328,16 +3033,23 @@
       controls.update();
       updateWallCutaway();
 
-      // 3D選択中マーカーのアニメーション（上下フロート＋回転）
       if (selectionBeacon) {
         selectionBeacon.rotation.y = now * 0.003;
         selectionBeacon.position.y = selectionBeacon.userData.baseY + Math.sin(now * 0.006) * 6;
       }
-
       renderer.render(scene, camera);
     }
 
-    // 初期化
+    // ドローモード用床材セレクト初期化 ＆ 起動
+    function initDrawRoomTypeSelect() {
+      const sel = document.getElementById('drawRoomTypeSelect');
+      if (!sel) return;
+      sel.innerHTML = Object.entries(ROOM_TYPES).map(([k, v]) =>
+        `<option value="${k}">${escapeHtml(v.name)}</option>`
+      ).join('');
+    }
+
+    initDrawRoomTypeSelect();
     renderPalette();
     loadPreset('couple_20s');
     handleResize();
